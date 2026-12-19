@@ -117,6 +117,24 @@ footer{margin-top:20px}
  article td:nth-child(2):before,article td:nth-child(3):before{content:'Partner';display:block;color:var(--muted);font-size:12px}
  article td:nth-child(3):before{content:'Listeneintrag'}
 }
+.actions,.places{display:flex;align-items:center;gap:12px}
+.actions{flex-wrap:wrap}
+.manual{display:grid;grid-template-columns: minmax(355px, 42%) minmax(0,1fr);align-items:start;gap:20px}
+.manual label{display:block;margin:16px 0 0}
+.manual input{cursor:text}
+.manual .segments{margin-top:18px}
+.manual form p{font-size:12px;margin:18px 0}
+.places label:first-child{flex:2}
+.places label:last-child{flex:1}
+.places input[maxlength="2"]{text-transform:uppercase}
+.results h2{margin-top:24px}
+.results>h3{margin:18px 0 10px}
+.results .alert,.results .hint{margin:18px 0 0}
+.match{border-top:1px solid var(--line);padding:16px 0 4px}
+.match .link{margin:6px 0 0;padding-left:0}
+.results,.case,.top h2,article td,.assessment{overflow-wrap:anywhere;min-width:0}
+@media(max-width:850px){.manual{grid-template-columns:100%}.actions{gap:6px}}
+@media(max-width:480px){.manual .segments button{font-size:12px}.places label:last-child{min-width:88px}}
 </style>
 </head>
 <body>
@@ -125,10 +143,10 @@ footer{margin-top:20px}
 <aside>
   <div class="brand"><svg viewBox="0 0 32 32"><path d="M16 2L29 8v14l-13 8L3 22V8zM3 8l13 8 13-8M16 16v14M10 5l13 8v7"/></svg>
     <div>Context Loom<small>Compliance Screening</small></div></div>
-  <nav><button v-for="(title,i) in pages" :class="{active:i===page}" @click="go(i)">
-    <svg viewBox="0 0 24 24"><path :d="icons[i]"/></svg>{{title}}<b v-if="i===3">{{open.length}}</b>
+  <nav><button v-for="i in [0,5,1,2,3,4]" :class="{active:i===page}" @click="go(i)">
+    <svg viewBox="0 0 24 24"><path :d="icons[i]"/></svg>{{pages[i]}}<b v-if="i===3">{{open.length}}</b>
   </button></nav>
-  <div class="sidefoot"><strong>Demo · 01</strong><p>Alle Daten sind erfunden. Änderungen gelten bis zum Neuladen.</p></div>
+  <div class="sidefoot"><strong>Demo · 02</strong><p>Nur Testdaten verwenden. Änderungen gelten bis zum Neuladen.</p></div>
 </aside>
 <main>
 <header><span>Compliance Screening <i> / </i> <strong>{{pages[page]}}</strong></span>
@@ -136,8 +154,57 @@ footer{margin-top:20px}
 </header>
 <section>
 <div class="heading"><div><h1>{{pages[page]}}</h1>
-<p>{{['Prüfungen und Quellenstände im Überblick.','Listeneinträge und Änderungen der letzten Revision durchsuchen.','Vorgegebene Fälle mit einer anderen Schwelle durchspielen.','Vergleiche die Partnerdaten mit dem Listeneintrag und bewerte die Identität.','Öffne einen Prüflauf, um Belege und Bewertungen nachzuvollziehen.'][page]}}</p></div>
-<button class="primary" v-if="page===3" @click="go(2)">Im Prüflabor öffnen →</button></div>
+<p>{{['Prüfungen und Quellenstände im Überblick.','Listeneinträge und Änderungen der letzten Revision durchsuchen.','Vorgegebene Fälle mit einer anderen Schwelle durchspielen.','Vergleiche die Partnerdaten mit dem Listeneintrag und bewerte die Identität.','Öffne einen Prüflauf, um Belege und Bewertungen nachzuvollziehen.','Erfasse einen Geschäftspartner von Hand und vergleiche ihn mit den Testdaten.'][page]}}</p></div>
+<div class="actions" v-if="[0,2,3,4].includes(page)">
+<button class="link" v-if="page===3 && current.listing===undefined" @click="go(2)">Im Prüflabor öffnen →</button>
+<button class="primary" @click="go(5)">+ Einzelprüfung</button></div></div>
+
+<div v-if="page===5" class="manual">
+ <form class="panel pad" autocomplete="off" spellcheck="false" @submit.prevent="runManual">
+  <div class="between"><h3>Partnerdaten</h3><button type="button" class="link" @click="sample">Beispiel laden</button></div>
+  <div class="segments"><button type="button" v-for="(label,key) in kinds" :class="{on:kind===key}" :aria-pressed="kind===key"
+    @click="if(kind!==key){kind=key;clearInput()}">{{label}}</button></div>
+  <label>{{kind==='Person'?'Vor- und Nachname':kind==='Company'?'Firmenname':'Name der Organisation'}} *
+   <input v-model="draft.name" maxlength="256" required pattern=".*\S.*" title="Bitte einen Namen eingeben" :placeholder="kind==='Person'?'z. B. Marta Velorin':kind==='Company'?'z. B. Orvanta Marine Ltd':'z. B. Lunaveto Forum'">
+  </label>
+  <label v-if="kind==='Person'">Geburtsdatum<input type="date" v-model="draft.birth" :max="new Date().toISOString().slice(0,10)"></label>
+  <label v-else>Registernummer<input v-model="draft.number" maxlength="256" placeholder="Optional"></label>
+  <div class="places"><label>Ort<input v-model="draft.city" maxlength="256" placeholder="Optional"></label>
+    <label>Land (ISO)<input v-model="draft.country" maxlength="2" pattern="[a-zA-Z]{2}" title="Zweistelliger Ländercode" placeholder="z. B. DE"></label></div>
+  <label>Prüfumfang<select v-model="extended">
+    <option :value="false">EU und DE</option>
+    <option :value="true">EU und DE + UN, USA, UK</option>
+  </select></label>
+  <p>* Pflichtfeld · Nur erfundene Daten eingeben. Die Demo verarbeitet deine Angaben nur in diesem Tab.</p>
+  <div class="between"><button type="button" class="link" @click="clearInput">Felder leeren</button>
+    <button class="primary" type="submit" :disabled="!draft.name.trim()">Jetzt prüfen</button></div>
+ </form>
+ <div class="panel pad results" aria-live="polite">
+  <div class="between"><h3>Prüfergebnis</h3><span class="chip">Lokale Demo</span></div>
+  <template v-if="!result">
+   <h2>Wen möchtest du prüfen?</h2>
+   <p>Gib einen Namen ein oder lade ein Beispiel. Mit „Marta Velorin“ findest du zwei Personen, mit „Mara Quenel“ einen Alias.</p>
+  </template>
+  <template v-else>
+   <h2>{{result.input.name}}</h2>
+   <div class="alert">Prüfung unvollständig · Der DE-Stand ist veraltet. Keine Freigabe.</div>
+   <p>Durchsuchte Testdaten · {{extended?'EU, UN, USA (SDN) und UK':'EU'}}</p>
+   <h3>{{result.hits.length===0?'Keine Kandidaten im durchsuchten Bestand':result.hits.length===1?'1 Kandidat':result.hits.length+' Kandidaten'}}</h3>
+   <div v-for="hit in result.hits" class="match">
+    <small>{{hit.item.source}} · L-{{hit.index+1}}</small>
+    <h3>{{hit.item.record.name}}</h3>
+    <p>Gefunden über {{hit.evidence.join(' und ')}}</p>
+    <p v-if="hit.item.record.birth">Geburtsdatum · {{hit.item.record.birth}}</p>
+    <p v-if="hit.item.record.number">Registernummer · {{hit.item.record.number}}</p>
+    <p v-if="(result.input.number && hit.item.record.number && result.input.number!==hit.item.record.number) ||
+       (result.input.birth && hit.item.record.birth && result.input.birth!==hit.item.record.birth)" class="chip bad">
+       {{kind==='Person'?'Geburtsdatum':'Registernummer'}} weicht ab</p>
+    <div><button class="link" @click="handoff(hit)">{{hit.caseIndex===-1?'Ins Clearing übernehmen':'Im Clearing öffnen'}} →</button></div>
+   </div>
+  </template>
+  <p class="hint">Die Simulation sucht nach Namensteilen, Alias oder gleicher Registernummer. Geburtsdatum, Ort und Land dienen dem Vergleich. Keine Yente-Abfrage und keine Prüfung amtlicher Listen.</p>
+ </div>
+</div>
 
 <template v-if="page===0">
  <div class="stats"><button v-for="(title,i) in ['Prüfungen','Identität offen','Unvollständig']" @click="go(i===0?4:3,i===2?cases[4]:open[0]||cases[0]); filter=['Alle','Offen','Fehler'][i]">
@@ -160,7 +227,7 @@ footer{margin-top:20px}
 
 <div v-if="page===2" class="panel pad">
  <div class="lab"><label>Testfall<select :value="selected" @change="select(cases[+$event.target.value])">
- <option v-for="(c,i) in cases" :value="i">{{c.ref}} · {{c.input.name}}</option></select></label>
+ <option v-for="(c,i) in fixtures" :value="i">{{c.ref}} · {{c.input.name}}</option></select></label>
  <label>Schwelle · {{limit}} %<input type="range" min="0" max="100" v-model.number="limit" @input="ran=false"></label>
  <button class="primary" @click="ran=true">Test ausführen</button></div>
  <p>Die Simulation vergleicht feste Beispielwerte mit deiner Schwelle. Sie führt keine echte Namenssuche aus und ändert keinen Prüflauf.</p>
@@ -178,7 +245,7 @@ footer{margin-top:20px}
   <div class="items"><button v-for="c in shown" :class="['case',{chosen:c===current}]" @click="select(c)">
    <div class="between"><small>{{c.ref}} · {{c.scope}}</small><small>{{c.time}}</small></div>
    <strong>{{c.input.name}}</strong>
-   <div class="between"><span :class="['status',{red:c.stale}]">{{state(c)}}</span><span>{{c.stale?'—':c.score+' %'}}</span></div>
+   <div class="between"><span :class="['status',{red:c.stale}]">{{state(c)}}</span><span>{{c.stale || c.score===null?'—':c.score+' %'}}</span></div>
   </button></div>
   <p class="pad" v-if="!shown.length">Keine passenden Prüffälle.</p>
  </div>
@@ -187,24 +254,25 @@ footer{margin-top:20px}
   <div class="panel">
    <div class="pad between top"><div><small>{{current.ref}} &nbsp; / &nbsp; {{current.cause}}</small>
     <h2>{{current.input.name}}</h2><p>{{current.source}} · {{current.stale?'Stand veraltet':'Revision 02'}} · {{current.time}} Uhr</p></div>
-    <div class="score"><small>Match-Score</small><strong>{{current.stale?'—':current.score+' %'}}</strong><span>Simulation</span></div>
+    <div class="score"><small>Match-Score</small><strong>{{current.stale || current.score===null?'—':current.score+' %'}}</strong><span>Simulation</span></div>
    </div>
    <div class="tabs"><button v-for="(name,i) in tabs" :class="{on:i===tab}" @click="tab=i">{{name}}</button></div>
+   <div v-if="current.listing!==undefined" class="alert">Nur Identitätsvergleich · Gesamtprüfung unvollständig, DE-Stand veraltet.</div>
    <div v-if="current.stale" class="alert">{{current.hint}}</div>
    <template v-if="tab===0 && !current.stale">
     <div class="scroll"><table><thead><tr><th>Merkmal</th><th>Geschäftspartner</th><th>Listeneintrag</th><th>Vergleich</th></tr></thead>
-    <tbody><tr v-for="(label,key) in fields"><td>{{label}}</td><td>{{current.input[key]||'—'}}</td><td>{{current.record[key]||'—'}}</td>
+    <tbody><tr v-for="(label,key) in comparison"><td>{{label}}</td><td>{{current.input[key]||'—'}}</td><td>{{current.record[key]||'—'}}</td>
     <td><span :class="['chip',compare(current.input[key],current.record[key])]">{{compare(current.input[key],current.record[key])}}</span></td></tr></tbody></table></div>
     <div class="hint">{{current.hint}}</div>
    </template>
    <div class="pad" v-if="tab===1"><h3>{{current.source}} · {{current.scope}}</h3>
     <p>{{current.change}}</p>
-    <template v-if="!current.stale"><p>Testlistung L-{{selected+1}} · Revision 02 · Fiktiver Beleg B-0{{selected+1}}</p>
+    <template v-if="!current.stale"><p>Testlistung L-{{listingId}} · Revision 02 · Fiktiver Beleg B-0{{listingId}}</p>
     <pre>{{JSON.stringify(current.record,null,2)}}</pre></template>
     <button class="link" @click="go(1)">Alle Quellen ansehen →</button></div>
    <div class="pad" v-if="tab===2"><h3>Technischer Prüfnachweis</h3>
-   <p>{{current.ref}} · Eingabe V1 · Regelwerk Demo 1 · {{current.stale?'Matching ausgesetzt':'Fester Testwert, keine Yente-Abfrage'}}</p>
-   <pre>{{JSON.stringify(current.input,null,2)}}</pre><button class="link" @click="go(2)">Schwelle im Prüflabor testen →</button></div>
+   <p>{{current.ref}} · Eingabe V1 · Regelwerk Demo 1 · {{current.stale?'Matching ausgesetzt':current.score===null?'Lokale Testsuche, keine Yente-Abfrage':'Fester Testwert, keine Yente-Abfrage'}}</p>
+   <pre>{{JSON.stringify(current.input,null,2)}}</pre><button v-if="current.score!==null" class="link" @click="go(2)">Schwelle im Prüflabor testen →</button></div>
    <div class="pad" v-if="tab===3" aria-live="polite"><h3>Prüfverlauf · {{current.ref}}</h3>
     <p class="event" v-for="(ev,i) in log"><strong>{{log.length-i}} · {{ev.label}}</strong> — {{ev.reason}}</p>
     <p>{{current.time}} · {{current.cause}} · {{current.stale?'Prüfung unvollständig':'Kandidat zur Prüfung vorgelegt'}}</p>
@@ -263,16 +331,16 @@ THE SOFTWARE.
 `,-1),a())),e.components.length&&(ay(e.components,"component",n),(e.directives.length||e.temps>0)&&a()),e.directives.length&&(ay(e.directives,"directive",n),e.temps>0&&a()),e.temps>0){i("let ");for(let t=0;t<e.temps;t++)i(`${t>0?", ":""}_temp${t}`)}return(e.components.length||e.directives.length||e.temps)&&(i(`
 `,0),a()),c||i("return "),e.codegenNode?aS(e.codegenNode,n):i("null"),f&&(o(),i("}")),o(),i("}"),{ast:e,code:n.code,preamble:"",map:n.map?n.map.toJSON():void 0}}(o,s)}(e,k({},a9,t,{nodeTransforms:[ci,...cl,...t.nodeTransforms||[]],directiveTransforms:k({},cs,t.directiveTransforms||{}),transformHoist:null}))}(e,i),s=Function(l)();return s._rc=!0,co[n]=s}return iJ(ca),e.BaseTransition=nT,e.BaseTransitionPropsValidators=nC,e.Comment=ip,e.DeprecationTypes=null,e.EffectScope=e_,e.ErrorCodes={SETUP_FUNCTION:0,0:"SETUP_FUNCTION",RENDER_FUNCTION:1,1:"RENDER_FUNCTION",NATIVE_EVENT_HANDLER:5,5:"NATIVE_EVENT_HANDLER",COMPONENT_EVENT_HANDLER:6,6:"COMPONENT_EVENT_HANDLER",VNODE_HOOK:7,7:"VNODE_HOOK",DIRECTIVE_HOOK:8,8:"DIRECTIVE_HOOK",TRANSITION_HOOK:9,9:"TRANSITION_HOOK",APP_ERROR_HANDLER:10,10:"APP_ERROR_HANDLER",APP_WARN_HANDLER:11,11:"APP_WARN_HANDLER",FUNCTION_REF:12,12:"FUNCTION_REF",ASYNC_COMPONENT_LOADER:13,13:"ASYNC_COMPONENT_LOADER",SCHEDULER:14,14:"SCHEDULER",COMPONENT_UPDATE:15,15:"COMPONENT_UPDATE",APP_UNMOUNT_CLEANUP:16,16:"APP_UNMOUNT_CLEANUP"},e.ErrorTypeStrings=null,e.Fragment=id,e.KeepAlive={name:"KeepAlive",__isKeepAlive:!0,props:{include:[String,RegExp,Array],exclude:[String,RegExp,Array],max:[String,Number]},setup(e,{slots:t}){let n=iU(),r=n.ctx,i=new Map,l=new Set,s=null,o=n.suspense,{renderer:{p:a,m:c,um:u,o:{createElement:d}}}=r,f=d("div");function h(e){n3(e),u(e,n,o,!0)}function p(e){i.forEach((t,n)=>{let r=i0(nQ(t)?t.type.__asyncResolved||{}:t.type);r&&!e(r)&&g(n)})}function g(e){let t=i.get(e);!t||s&&iT(t,s)?s&&(null==s.key?s.type:s.key)===e&&(n3(s),t&&n3(t)):h(t),i.delete(e),l.delete(e)}r.activate=(e,t,n,r,i)=>{let l=e.component;c(e,t,n,0,o),a(l.vnode,e,t,n,l,o,r,e.slotScopeIds,i),r1(()=>{l.isDeactivated=!1,l.a&&K(l.a);let t=e.props&&e.props.onVnodeMounted;t&&iD(t,l.parent,e)},o)},r.deactivate=e=>{let t=i.get(null==e.key?e.type:e.key);if(!t||t.component!==e.component)return!1;let n=e.component;return r9(n.m),r9(n.a),c(e,f,null,1,o),r1(()=>{n.da&&K(n.da);let t=e.props&&e.props.onVnodeUnmounted;t&&iD(t,n.parent,e),n.isDeactivated=!0},o),!0},no(()=>[e.include,e.exclude],([e,t])=>{e&&p(t=>n0(e,t)),t&&p(e=>!n0(t,e))},{flush:"post",deep:!0});let m=null,v=()=>{if(null!=m)if(ie(n.subTree.type)){let e=()=>{let e=n4(n.subTree);e.component&&i.set(m,e)};n.subTree.suspense.pendingBranch?r1(e,n.subTree.suspense):e()}else i.set(m,n4(n.subTree))};return n7(v),rt(v),rn(()=>{i.forEach(e=>{let{subTree:t,suspense:r}=n,i=n4(t);if(e.type===i.type&&e.key===i.key){n3(i);let e=i.component.da;e&&r1(e,r);return}h(e)})}),()=>{if(m=null,!t.default)return s=null;let n=t.default(),r=n[0];if(n.length>1)return s=null,n;if(!ik(r)||!(4&r.shapeFlag)&&!(128&r.shapeFlag))return s=null,r;let o=n4(r);if(o.type===ip)return s=null,o;let a=o.type,c=i0(nQ(o)?o.type.__asyncResolved||{}:a),{include:u,exclude:d,max:f}=e;if(u&&(!c||!n0(u,c))||d&&c&&n0(d,c))return o.shapeFlag&=-257,s=o,r;let h=null==o.key?a:o.key,p=i.get(h);return o.el&&(o=iR(o),128&r.shapeFlag&&(r.ssContent=o)),m=h,p?(o.el=p.el,o.component=p.component,o.transition&&nI(o,o.transition),o.shapeFlag|=512,l.delete(h),l.add(h)):(l.add(h),f&&l.size>parseInt(f,10)&&g(l.values().next().value)),o.shapeFlag|=256,s=o,ie(r.type)?r:o}}},e.ReactiveEffect=eC,e.Static=ig,e.Suspense={name:"Suspense",__isSuspense:!0,process(e,t,n,r,i,l,s,o,a,c){if(null==e)!function(e,t,n,r,i,l,s,o,a){let{p:c,o:{createElement:u}}=a,d=u("div"),f=e.suspense=is(e,i,r,t,d,n,l,s,o,a);c(null,f.pendingBranch=e.ssContent,d,null,r,f,l,s),f.deps>0?(ii(e,"onPending"),ii(e,"onFallback"),c(null,e.ssFallback,t,n,r,null,l,s),iu(f,e.ssFallback)):f.resolve(!1,!0)}(t,n,r,i,l,s,o,a,c);else{let u=e.suspense;if(l&&l.deps>0&&!l.isHydrating){let n=u.parentComponent;if(n&&n.suspense===l&&n.suspenseId!==l.pendingId?l.pendingBranch&&!iT(t.ssContent,u.pendingBranch||u.activeBranch):!u.isInFallback){t.suspense=u,u.vnode=t,t.el=e.el;return}}!function(e,t,n,r,i,l,s,o,{p:a,um:c,o:{createElement:u}}){let d=t.suspense=e.suspense;d.vnode=t,t.el=e.el;let f=t.ssContent,h=t.ssFallback,{activeBranch:p,pendingBranch:g,isInFallback:m,isHydrating:v}=d;if(g)d.pendingBranch=f,iT(g,f)?(d.deps++,a(g,f,v?n:d.hiddenContainer,null,i,d,l,s,o),d.deps--,d.deps<=0?d.resolve():!m||v||d.isFallbackMountPending||(a(p,h,n,r,i,null,l,s,o),iu(d,h))):(d.pendingId=it++,v?(d.isHydrating=!1,d.activeBranch=g):c(g,i,d),d.deps=0,ia(d),d.hiddenContainer=u("div"),m?(a(null,f,d.hiddenContainer,null,i,d,l,s,o),d.deps<=0?d.resolve():d.isFallbackMountPending||(a(p,h,n,r,i,null,l,s,o),iu(d,h))):p&&iT(p,f)?(a(p,f,n,r,i,d,l,s,o),d.resolve(!0),d.pendingId=it++,d.deps=0):(a(null,f,d.hiddenContainer,null,i,d,l,s,o),d.deps<=0&&d.resolve()));else if(p&&iT(p,f))a(p,f,n,r,i,d,l,s,o),iu(d,f);else if(ii(t,"onPending"),d.pendingBranch=f,d.pendingId=it++,a(null,f,d.hiddenContainer,null,i,d,l,s,o),d.deps<=0)d.resolve();else{let{timeout:e}=d;e>0?d.timeoutTimer=setTimeout(()=>{d.timeoutTimer=void 0,d.fallback(d.vnode.ssFallback)},e):0===e&&d.fallback(h)}}(e,t,n,r,i,s,o,a,c)}},hydrate:function(e,t,n,r,i,l,s,o,a){let c=t.suspense=is(t,r,n,e.parentNode,document.createElement("div"),null,i,l,s,o,!0),u=a(e,c.pendingBranch=t.ssContent,n,c,l,s);return 0===c.deps&&c.resolve(!1,!0),u},normalize:function(e){let{shapeFlag:t,children:n}=e,r=32&t;e.ssContent=io(r?n.default:n),e.ssFallback=r?io(n.fallback):iE(ip)}},e.Teleport={name:"Teleport",__isTeleport:!0,process(e,t,n,r,i,l,s,o,a,c){let{mc:u,pc:d,pbc:f,o:{insert:h,querySelector:p,createText:g,parentNode:m}}=c,v=nf(t.props),{dynamicChildren:y}=t,b=(e,t,n)=>{16&e.shapeFlag&&u(e.children,t,n,i,l,s,o,a)},_=(e=t)=>{let n=nf(e.props),r=e.target=ng(e.props,p),l=ny(r,e,g,h);r&&("svg"!==s&&nh(r)?s="svg":"mathml"!==s&&np(r)&&(s="mathml"),i&&i.isCE&&(i.ce._teleportTargets||(i.ce._teleportTargets=new Set)).add(r),n||(b(e,r,l),nv(e,!1)))},S=e=>{let t=()=>{if(nu.get(e)===t){if(nu.delete(e),nf(e.props)){let t=m(e.el)||n;b(e,t,e.anchor),nv(e,!0)}_(e)}};nu.set(e,t),r1(t,l)};if(null==e){let e,i=t.el=g(""),s=t.anchor=g("");if(h(i,n,r),h(s,n,r),(e=t.props)&&(e.defer||""===e.defer)||l&&l.pendingBranch)return void S(t);v&&(b(t,n,s),nv(t,!0)),_()}else{t.el=e.el;let r=t.anchor=e.anchor,u=nu.get(e);if(u){u.flags|=8,nu.delete(e),S(t);return}t.targetStart=e.targetStart;let h=t.target=e.target,g=t.targetAnchor=e.targetAnchor,m=nf(e.props),b=m?n:h,_=m?r:g;if("svg"===s||nh(h)?s="svg":("mathml"===s||np(h))&&(s="mathml"),y?(f(e.dynamicChildren,y,b,i,l,s,o),r5(e,t,!0)):a||d(e,t,b,_,i,l,s,o,!1),v)m?t.props&&e.props&&t.props.to!==e.props.to&&(t.props.to=e.props.to):nm(t,n,r,c,1);else if((t.props&&t.props.to)!==(e.props&&e.props.to)){let e=ng(t.props,p);e&&(t.target=e,nm(t,e,null,c,0))}else m&&nm(t,h,g,c,1);nv(t,v)}},remove(e,t,n,{um:r,o:{remove:i}},l){let{shapeFlag:s,children:o,anchor:a,targetStart:c,targetAnchor:u,target:d,props:f}=e,h=nf(f),p=l||!h,g=nu.get(e);if(g&&(g.flags|=8,nu.delete(e)),d&&(i(c),i(u)),l&&i(a),!g&&(h||d)&&16&s)for(let e=0;e<o.length;e++){let i=o[e];r(i,t,n,p,!!i.dynamicChildren)}},move:nm,hydrate:function(e,t,n,r,i,l,{o:{nextSibling:s,parentNode:o,querySelector:a,insert:c,createText:u}},d){function f(e,n){let r=n;for(;r;){if(r&&8===r.nodeType){if("teleport start anchor"===r.data)t.targetStart=r;else if("teleport anchor"===r.data){t.targetAnchor=r,e._lpa=t.targetAnchor&&s(t.targetAnchor);break}}r=s(r)}}function h(e,t){t.anchor=d(s(e),t,o(e),n,r,i,l)}let p=t.target=ng(t.props,a),g=nf(t.props);if(p){let a=p._lpa||p.firstChild;if(16&t.shapeFlag)if(g)f(p,a),h(e,t),t.targetAnchor||ny(p,t,u,c,o(e)===p?e:null);else{t.anchor=s(e),f(p,a);let o=!!t.targetAnchor;o||ny(p,t,u,c),d(o?a&&s(a):null,t,p,n,r,i,l,t.targetAnchor)}nv(t,g)}else g&&16&t.shapeFlag&&(h(e,t),t.targetStart=e,t.targetAnchor=s(e));return t.anchor&&s(t.anchor)}},e.Text=ih,e.TrackOpTypes={GET:"get",HAS:"has",ITERATE:"iterate"},e.Transition=ll,e.TransitionGroup=lY,e.TriggerOpTypes={SET:"set",ADD:"add",DELETE:"delete",CLEAR:"clear"},e.VueElement=lK,e.assertNumber=function(e,t){},e.callWithAsyncErrorHandling=tW,e.callWithErrorHandling=tq,e.camelize=B,e.capitalize=H,e.cloneVNode=iR,e.compatUtils=null,e.compile=ca,e.computed=i1,e.createApp=sm,e.createBlock=iC,e.createCommentVNode=iM,e.createElementBlock=function(e,t,n,r,i,l){return ix(iA(e,t,n,r,i,l,!0))},e.createElementVNode=iA,e.createHydrationRenderer=r2,e.createPropsRestProxy=function(e,t){let n={};for(let r in e)t.includes(r)||Object.defineProperty(n,r,{enumerable:!0,get:()=>e[r]});return n},e.createRenderer=function(e){return r6(e)},e.createSSRApp=sv,e.createSlots=function(e,t){for(let n=0;n<t.length;n++){let r=t[n];if(A(r))for(let t=0;t<r.length;t++)e[r[t].name]=r[t].fn;else r&&(e[r.name]=r.key?(...e)=>{let t=r.fn(...e);return t&&(t.key=r.key),t}:r.fn)}return e},e.createStaticVNode=function(e,t){let n=iE(ig,null,e);return n.staticCount=t,n},e.createTextVNode=iO,e.createVNode=iE,e.customRef=tF,e.defineAsyncComponent=function(e){let t;E(e)&&(e={loader:e});let{loader:n,loadingComponent:r,errorComponent:i,delay:l=200,hydrate:s,timeout:o,suspensible:a=!0,onError:c}=e,u=null,d=0,f=()=>{let e;return u||(e=u=n().catch(e=>{if(e=e instanceof Error?e:Error(String(e)),c)return new Promise((t,n)=>{c(e,()=>t((d++,u=null,f())),()=>n(e),d+1)});throw e}).then(n=>e!==u&&u?u:(n&&(n.__esModule||"Module"===n[Symbol.toStringTag])&&(n=n.default),t=n,n)))};return nM({name:"AsyncComponentWrapper",__asyncLoader:f,__asyncHydrate(e,n,r){let i=e.isConnected,l=!1;(n.bu||(n.bu=[])).push(()=>l=!0);let o=()=>{l||e.parentNode&&(!i||e.isConnected)&&r()},a=s?()=>{let t=s(o,t=>(function(e,t){if(nU(e)&&"["===e.data){let n=1,r=e.nextSibling;for(;r;){if(1===r.nodeType){if(!1===t(r))break}else if(nU(r))if("]"===r.data){if(0==--n)break}else"["===r.data&&n++;r=r.nextSibling}}else t(e)})(e,t));t&&(n.bum||(n.bum=[])).push(t)}:o;t?a():f().then(()=>!n.isUnmounted&&a())},get __asyncResolved(){return t},setup(){let e,n,s=ij;if(nP(s),t)return()=>nZ(t,s);let c=e=>{u=null,tK(e,s,13,!i,!0)};if(a&&s.suspense)return f().then(e=>()=>nZ(e,s)).catch(e=>(c(e),()=>i?iE(i,{error:e}):null));let d=tA(!1),h=tA(),p=tA(!!l);return eS(()=>{null!=e&&clearTimeout(e),null!=n&&clearTimeout(n)}),l&&(n=setTimeout(()=>{s.isUnmounted||(p.value=!1)},l)),null!=o&&(e=setTimeout(()=>{if(!s.isUnmounted&&!d.value&&!h.value){let e=Error(`Async component timed out after ${o}ms.`);c(e),h.value=e}},o)),f().then(()=>{!s.isUnmounted&&(d.value=!0,s.parent&&nY(s.parent.vnode)&&s.parent.update())}).catch(e=>{if(s.isUnmounted){u=null;return}c(e),h.value=e}),()=>d.value&&t?nZ(t,s):h.value&&i?iE(i,{error:h.value}):r&&!p.value?nZ(r,s):void 0}})},e.defineComponent=nM,e.defineCustomElement=lq,e.defineEmits=function(){return null},e.defineExpose=function(e){},e.defineModel=function(){},e.defineOptions=function(e){},e.defineProps=function(){return null},e.defineSSRCustomElement=(e,t)=>lq(e,t,sv),e.defineSlots=function(){return null},e.devtools=void 0,e.effect=function(e,t){e.effect instanceof eC&&(e=e.effect.fn);let n=new eC(e);t&&k(n,t);try{n.run()}catch(e){throw n.stop(),e}let r=n.run.bind(n);return r.effect=n,r},e.effectScope=function(e){return new e_(e)},e.getCurrentInstance=iU,e.getCurrentScope=function(){return l},e.getCurrentWatcher=function(){return g},e.getTransitionRawChildren=nR,e.guardReactiveProps=iI,e.h=i2,e.handleError=tK,e.hasInjectionContext=function(){return!!(iU()||rR)},e.hydrate=(...e)=>{sp().hydrate(...e)},e.hydrateOnIdle=(e=1e4)=>t=>{let n=nG(t,{timeout:e});return()=>nX(n)},e.hydrateOnInteraction=(e=[])=>(t,n)=>{I(e)&&(e=[e]);let r=!1,i=e=>{r||(r=!0,l(),t(),e.target.dispatchEvent(new e.constructor(e.type,e)))},l=()=>{n(t=>{for(let n of e)t.removeEventListener(n,i)})};return n(t=>{for(let n of e)t.addEventListener(n,i,{once:!0})}),l},e.hydrateOnMediaQuery=e=>t=>{if(e){let n=matchMedia(e);if(!n.matches)return n.addEventListener("change",t,{once:!0}),()=>n.removeEventListener("change",t);t()}},e.hydrateOnVisible=e=>(t,n)=>{let r=new IntersectionObserver(e=>{for(let n of e)if(n.isIntersecting){r.disconnect(),t();break}},e),i=e=>{if(function(e){let{top:t,left:n,bottom:r,right:i}=e.getBoundingClientRect(),{innerHeight:l,innerWidth:s}=window;return(t>0&&t<l||r>0&&r<l)&&(n>0&&n<s||i>0&&i<s)}(e))return t(),r.disconnect(),!1;if("contents"===getComputedStyle(e).display){for(let t=0;t<e.children.length;t++)if(!1===i(e.children[t]))return!1}r.observe(e)};return n(e=>{if(e instanceof Element)return i(e)}),()=>r.disconnect()},e.initCustomFormatter=function(){},e.initDirectivesForSSR=_,e.inject=ni,e.isMemoSame=i6,e.isProxy=tx,e.isReactive=tb,e.isReadonly=t_,e.isRef=tN,e.isRuntimeOnly=()=>!d,e.isShallow=tS,e.isVNode=ik,e.markRaw=tk,e.mergeDefaults=function(e,t){let n=ry(e);for(let e in t){if(e.startsWith("__skip"))continue;let r=n[e];r?A(r)||E(r)?r=n[e]={type:r,default:t[e]}:r.default=t[e]:null===r&&(r=n[e]={default:t[e]}),r&&t[`__skip_${e}`]&&(r.skipFactory=!0)}return n},e.mergeModels=function(e,t){return e&&t?A(e)&&A(t)?e.concat(t):k({},ry(e),ry(t)):e||t},e.mergeProps=i$,e.nextTick=t0,e.nodeOps=i7,e.normalizeClass=er,e.normalizeProps=function(e){if(!e)return null;let{class:t,style:n}=e;return t&&!I(t)&&(e.class=er(t)),n&&(e.style=Z(n)),e},e.normalizeStyle=Z,e.onActivated=n1,e.onBeforeMount=n9,e.onBeforeUnmount=rn,e.onBeforeUpdate=re,e.onDeactivated=n2,e.onErrorCaptured=ro,e.onMounted=n7,e.onRenderTracked=rs,e.onRenderTriggered=rl,e.onScopeDispose=eS,e.onServerPrefetch=ri,e.onUnmounted=rr,e.onUpdated=rt,e.onWatcherCleanup=tU,e.openBlock=iy,e.patchProp=lU,e.popScopeId=function(){t7=null},e.provide=nr,e.proxyRefs=tP,e.pushScopeId=function(e){t7=e},e.queuePostFlushCb=t6,e.reactive=tg,e.readonly=tv,e.ref=tA,e.registerRuntimeCompiler=iJ,e.render=sg,e.renderList=function(e,t,n,r){let i,l=n&&n[r],s=A(e);if(s||I(e)){let n=s&&tb(e),r=!1,o=!1;n&&(r=!tS(e),o=t_(e),e=ez(e)),i=Array(e.length);for(let n=0,s=e.length;n<s;n++)i[n]=t(r?o?tw(tT(e[n])):tT(e[n]):e[n],n,void 0,l&&l[n])}else if("number"==typeof e)if(!Number.isInteger(e)||e<0)i=[];else{i=Array(e);for(let n=0;n<e;n++)i[n]=t(n+1,n,void 0,l&&l[n])}else if(O(e))if(e[Symbol.iterator])i=Array.from(e,(e,n)=>t(e,n,void 0,l&&l[n]));else{let n=Object.keys(e);i=Array(n.length);for(let r=0,s=n.length;r<s;r++){let s=n[r];i[r]=t(e[s],s,r,l&&l[r])}}else i=[];return n&&(n[r]=i),i},e.renderSlot=function(e,t,n,r,i,l){let s;if(null==n&&(n={}),t9.ce||t9.parent&&nQ(t9.parent)&&t9.parent.ce){let e=null!=l&&null==n.key?k({},n,{key:l}):n,i=Object.keys(e).length>0;return"default"!==t&&(e.name=t),iy(),iC(id,null,[iE("slot",e,r&&r())],i?-2:64)}let o=e[t];o&&o._c&&(o._d=!1);let a=im.length;iy();try{let i=o&&function e(t){return t.some(t=>!ik(t)||t.type!==ip&&(t.type!==id||!!e(t.children)))?t:null}(o(n)),a=n.key||l||i&&i.key;s=iC(id,{key:(a&&!R(a)?a:`_${t}`)+(!i&&r?"_fb":"")},i||(r?r():[]),i&&1===e._?64:-2)}catch(e){for(let e=im.length;e>a;e--)ib();throw e}finally{o&&o._c&&(o._d=!0)}return!i&&s.scopeId&&(s.slotScopeIds=[s.scopeId+"-s"]),s},e.resolveComponent=function(e,t){return ru(ra,e,!0,t)||e},e.resolveDirective=function(e){return ru("directives",e)},e.resolveDynamicComponent=function(e){return I(e)?ru(ra,e,!1)||e:e||rc},e.resolveFilter=null,e.resolveTransitionHooks=nN,e.setBlockTracking=iS,e.setDevtoolsHook=_,e.setTransitionHooks=nI,e.shallowReactive=tm,e.shallowReadonly=function(e){return ty(e,!0,tr,tu,tp)},e.shallowRef=tE,e.ssrContextKey=nl,e.ssrUtils=null,e.stop=function(e){e.effect.stop()},e.toDisplayString=ev,e.toHandlerKey=q,e.toHandlers=function(e,t){let n={};for(let r in e)n[t&&/[A-Z]/.test(r)?`on:${r}`:q(r)]=e[r];return n},e.toRaw=tC,e.toRef=function(e,t,n){if(tN(e))return e;if(E(e))return new tD(e);if(!O(e)||!(arguments.length>1))return tA(e);return new t$(e,t,n)},e.toRefs=function(e){let t=A(e)?Array(e.length):{};for(let n in e)t[n]=new t$(e,n,void 0);return t},e.toValue=function(e){return E(e)?e():tO(e)},e.transformVNodeArgs=function(e){},e.triggerRef=function(e){e.dep&&e.dep.trigger()},e.unref=tO,e.useAttrs=function(){return rv().attrs},e.useCssModule=function(e="$style"){return y},e.useCssVars=function(e){let t=iU();if(!t)return;let n=(n=e(t.proxy))=>{Array.from(document.querySelectorAll(`[data-v-owner="${t.uid}"]`)).forEach(e=>lw(e,n))},r={uid:String(t.uid),update:n};eS(()=>r.update=void 0),t.ut=(e,t)=>{e&&(e[lx]=[t,r],lk(e),lC(e)),n()};let i=()=>{let r=e(t.proxy);t.ce?lw(t.ce,r):function e(t,n){if(128&t.shapeFlag){let r=t.suspense;t=r.activeBranch,r.pendingBranch&&!r.isHydrating&&r.effects.push(()=>{e(r.activeBranch,n)})}for(;t.component;)t=t.component.subTree;if(1&t.shapeFlag&&t.el)lw(t.el,n);else if(t.type===id)t.children.forEach(t=>e(t,n));else if(t.type===ig){let{el:e,anchor:r}=t;for(;e&&(lw(e,n),e!==r);)e=e.nextSibling}}(t.subTree,r),n(r)};re(()=>{t6(i)}),n7(()=>{no(i,_,{flush:"post"});let e=new MutationObserver(i);e.observe(t.subTree.el.parentNode,{childList:!0}),rr(()=>e.disconnect())})},e.useHost=lz,e.useId=function(){let e=iU();return e?(e.appContext.config.idPrefix||"v")+"-"+e.ids[0]+e.ids[1]++:""},e.useModel=function(e,t,n=y){let r=iU(),i=B(t),l=U(t),s=rO(e,i),o=tF((s,o)=>{let a,c,u=y;return ns(()=>{let t=e[i];W(a,t)&&(a=t,o())}),{get:()=>(s(),n.get?n.get(a):a),set(e){let s=n.set?n.set(e):e;if(!W(s,a)&&!(u!==y&&W(e,u)))return;let d=r.vnode.props,f=!!(d&&(t in d||i in d||l in d)&&(`onUpdate:${t}`in d||`onUpdate:${i}`in d||`onUpdate:${l}`in d));f||(a=e,o()),r.emit(`update:${t}`,s),W(e,u)&&(W(e,s)&&!W(s,c)||f&&u!==y&&!W(s,a))&&o(),u=e,c=s}}});return o[Symbol.iterator]=()=>{let e=0;return{next:()=>e<2?{value:e++?s||y:o,done:!1}:{done:!0}}},o},e.useSSRContext=()=>{},e.useShadowRoot=function(){let e=lz();return e&&e.shadowRoot},e.useSlots=function(){return rv().slots},e.useTemplateRef=function(e){let t=iU(),n=tE(null);return t&&Object.defineProperty(t.refs===y?t.refs={}:t.refs,e,{enumerable:!0,get:()=>n.value,set:e=>n.value=e}),n},e.useTransitionState=nS,e.vModelCheckbox=st,e.vModelDynamic={created(e,t,n){sa(e,t,n,null,"created")},mounted(e,t,n){sa(e,t,n,null,"mounted")},beforeUpdate(e,t,n,r){sa(e,t,n,r,"beforeUpdate")},updated(e,t,n,r){sa(e,t,n,r,"updated")}},e.vModelRadio=sr,e.vModelSelect=si,e.vModelText=se,e.vShow={name:"show",beforeMount(e,{value:t},{transition:n}){e[ly]="none"===e.style.display?"":e.style.display,n&&t?n.beforeEnter(e):l_(e,t)},mounted(e,{value:t},{transition:n}){n&&t&&n.enter(e)},updated(e,{value:t,oldValue:n},{transition:r}){!t!=!n&&(r?t?(r.beforeEnter(e),l_(e,!0),r.enter(e)):r.leave(e,()=>{l_(e,!1)}):l_(e,t))},beforeUnmount(e,{value:t}){l_(e,t)}},e.version=i3,e.warn=_,e.watch=function(e,t,n){return no(e,t,n)},e.watchEffect=function(e,t){return no(e,null,t)},e.watchPostEffect=function(e,t){return no(e,null,{flush:"post"})},e.watchSyncEffect=ns,e.withAsyncContext=function(e){let t=iU(),n=iK,r=e();iq(),n&&u(!1);let i=()=>{iH(t),n&&u(!0)},l=()=>{iU()!==t&&t.scope.off(),iq(),n&&u(!1)};return M(r)&&(r=r.catch(e=>{throw i(),Promise.resolve().then(()=>Promise.resolve().then(l)),e})),[r,()=>{i(),Promise.resolve().then(l)}]},e.withCtx=nt,e.withDefaults=function(e,t){return null},e.withDirectives=function(e,t){if(null===t9)return e;let n=iY(t9),r=e.dirs||(e.dirs=[]);for(let e=0;e<t.length;e++){let[i,l,s,o=y]=t[e];i&&(E(i)&&(i={mounted:i,updated:i}),i.deep&&tH(l),r.push({dir:i,instance:n,value:l,oldValue:void 0,arg:s,modifiers:o}))}return e},e.withKeys=(e,t)=>{let n=e._withKeys||(e._withKeys={}),r=t.join("."),i=n[r];if(i)return i;let l=t.some(e=>"left"===e||"right"===e);return n[r]=n=>{if(!("key"in n))return l?e(n):void 0;let r=U(n.key);if(t.some(e=>e===r||sd[e]===r))return e(n)}},e.withMemo=function(e,t,n,r){let i=n[r];if(i&&i6(i,e))return i;let l=t();return l.memo=e.slice(),l.cacheIndex=r,n[r]=l},e.withModifiers=(e,t)=>{if(!e)return e;let n=e._withMods||(e._withMods={}),r=t.join(".");return n[r]||(n[r]=(n,...r)=>{for(let e=0;e<t.length;e++){let r=su[t[e]];if(r&&r(n,t))return}return e(n,...r)})},e.withScopeId=e=>nt,e}({});
 </script>
-<script>                                                                      
+<script>                                                                                     
                 
-                                                                                   
+                                                                                                                                    
                                                                        
  
 function company(name       , number       , city       , country       )       {
   return {name, number, city, country}
 }
 // Fictitious, independent snapshots. Each case has at most one candidate in this prototype.
-const cases           = [
+const fixtures           = [
   {ref:'P-1042',scope:'EU',source:'EU FSF',time:'14:32',cause:'Neuanlage',score:100,
    input:company('Orvanta Marine Ltd','GB778822','','GB'),
    record:company('Orvanta Marine Ltd','GB998811','London','GB'),
@@ -298,21 +366,61 @@ const cases           = [
    record:company('','','',''),hint:'Der erforderliche DE-Stand ist veraltet. An die Quellenverantwortlichen eskalieren und die Prüfung nachholen.',
    change:'Aktualisierung fehlgeschlagen · keine neue Revision aktiviert'}
 ]
-const pages = ['Übersicht','Listen-Explorer','Prüflabor','Clearing','Prüfhistorie']
+                                                 
+const kinds = {Company:'Unternehmen', Organization:'Organisation', Person:'Person'}
+                                                                                                   
+const organization=company('Lunaveto Forum','ORG-DEMO-9','Bonn','DE')
+const listings           = [
+  ...fixtures.filter(c=>!c.stale).map(({source,scope,record,change})=>
+    ({kind:'Company'         ,source,scope,record,change})),
+  {kind:'Organization',scope:'EU',source:'EU FSF',record:organization,
+   change:'Registernummer ergänzt · ORG-DEMO-9'},
+  {kind:'Person',scope:'EU',source:'EU FSF',record:{name:'Márta Velorin',birth:'1980-04-15',number:'',city:'',country:''},
+   alias:'Mara Quenel',change:'Alias ergänzt · Mara Quenel'},
+  {kind:'Person',scope:'EU',source:'EU FSF',record:{name:'Márta Velorin',birth:'1992-11-02',number:'',city:'',country:''},
+   change:'Geburtsdatum ergänzt · 1992-11-02'}
+]
+function normalize(value       ){
+  return value.trim().normalize('NFD').replace(/\p{M}/gu,'').replace(/\s+/g,' ').toLowerCase()
+}
+function findCandidates(kind     ,input      ,extended        ){
+  const name=normalize(input.name)
+  const number=normalize(input.number)
+  if(!name) return []
+  return listings.flatMap((item,index)=>{
+    if(item.kind!==kind || (!extended && item.scope!=='EU')) return []
+    const evidence=[]
+    if(normalize(item.record.name).includes(name)) evidence.push('Name')
+    if(item.alias && normalize(item.alias).includes(name)) evidence.push('Alias '+item.alias)
+    if(number && number===normalize(item.record.number)) evidence.push('Registernummer')
+    return evidence.length ? [{item,index,evidence,caseIndex:-1}] : []
+  })
+}
+function emptyInput()      {
+  return {name:'',number:'',birth:'',city:'',country:''}
+}
+const pages = ['Übersicht','Listen-Explorer','Prüflabor','Clearing','Prüfhistorie','Einzelprüfung']
 const icons = [
  'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  'M3 5h16M3 11h7M3 17h5M19 18l3 3 M20 14a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
  'M8 3h8M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',
  'M5 4h14v16H5z M9 4V2h6v2 M8 12l3 3 5-6',
- 'M3 12a9 9 0 1 0 2-6L3 9M3 4v5h5M12 7v5l3 2'
+ 'M3 12a9 9 0 1 0 2-6L3 9M3 4v5h5M12 7v5l3 2',
+ 'M12 5H4v15h15v-8M9 15l1-4L19 2l3 3-9 9z'
 ]
 const fields = {name:'Firmenname',number:'Registernr.',city:'Sitz',country:'Land'}
 const tabs = ['Vergleich','Quellenbeleg','Technik','Verlauf']
-const reasons = [
+const companyReasons = [
  ['Identität offen','Weitere Angaben erforderlich','Registerauszug anfordern'],
  ['Andere Identität','Abweichende Identität im Testfall belegt','Unterschiedliche Rechtsträger im Testregister'],
  ['Identität bestätigt','Identität im Testfall belegt','Übereinstimmender Registerauszug im Testfall'],
  ['Eskalieren','Widersprüchliche Angaben','Fachliche Prüfung erforderlich']
+]
+const personReasons = [
+ ['Identität offen','Weitere Angaben erforderlich','Geburtsdatum klären'],
+ ['Andere Identität','Abweichende Identität im Testfall belegt'],
+ ['Identität bestätigt','Identität im Testfall belegt'],
+ companyReasons[3]
 ]
 function compare(a       ,b       ) {
   return !a || !b ? 'Fehlt' : a===b ? 'Gleich' : 'Abweichend'
@@ -323,14 +431,54 @@ function status(c        , reviews                      ) {
 const {ref,computed,watch} = Vue
 Vue.createApp({
   setup(){
+    const cases=Vue.reactive([...fixtures])
+    const kind=ref('Company'        ), draft=ref(emptyInput()), extended=ref(false)
+    const result=ref(null                                                                )
+    function clearInput(){
+      draft.value=emptyInput()
+      result.value=null
+    }
+    function sample(){
+      clearInput()
+      if(kind.value==='Person') Object.assign(draft.value,{name:'Mara Quenel',birth:'1980-04-15'})
+      else Object.assign(draft.value,kind.value==='Organization'?organization:fixtures[0].input)
+    }
+    watch([draft,kind,extended],()=>{result.value=null},{deep:true,flush:'sync'})
+    function runManual(){
+      const input={...draft.value}
+      input.name=input.name.trim()
+      if(!input.name) return
+      input.country=input.country.trim().toUpperCase()
+      input.city=input.city.trim()
+      if(kind.value==='Person') input.number=''
+      else { input.number=input.number.trim(); delete input.birth }
+      result.value={input,hits:findCandidates(kind.value,input,extended.value)}
+    }
+    function handoff(hit                                          ){
+      if(!result.value || !result.value.hits.includes(hit)) return
+      if(hit.caseIndex===-1){
+        hit.caseIndex=cases.length
+        cases.push({...hit.item,ref:'M-'+(cases.length-fixtures.length+1),score:null,
+          time:new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),
+          cause:'Handeingabe',input:{...result.value.input},listing:hit.index,
+          hint:'Gefunden über '+hit.evidence.join(' und ')+'. DE-Stand veraltet. Gesamtprüfung unvollständig.'})
+      }
+      go(3,cases[hit.caseIndex])
+    }
     const page=ref(3), selected=ref(0), tab=ref(0), query=ref(''), filter=ref('Alle')
     const choice=ref(0), reason=ref(''), limit=ref(75), ran=ref(false)
     const reviews=ref({}                         )
     const events=ref([]                                              )
     const current=computed(()=>cases[selected.value])
+    const reasons=computed(()=>current.value.kind==='Person'?personReasons:companyReasons)
+    const comparison=computed(()=>current.value.kind==='Person'
+      ? {name:'Name',birth:'Geburtsdatum',city:'Ort',country:'Land'}
+      : {...fields,name:current.value.kind==='Organization'?'Name':'Firmenname'})
+    const listingId=computed(()=>(current.value.listing??selected.value)+1)
     const state=(c        )=>status(c,reviews.value)
     const open=computed(()=>cases.filter(c=>['Offen','Identität offen','Eskalieren'].includes(state(c))))
     const shown=computed(()=>cases.filter(c=>{
+      if((page.value===0 || page.value===1) && c.listing!==undefined) return false
       const content=[c.ref,c.source,c.scope,...Object.values(c.input),...Object.values(c.record)]
       return content.join(' ').toLowerCase().includes(query.value.toLowerCase().trim()) &&
         (filter.value==='Alle'||(filter.value==='Offen' ? open.value.includes(c):c.stale))
@@ -350,13 +498,13 @@ Vue.createApp({
       page.value=p
       query.value=''
       filter.value='Alle'
-      select(c)
+      select(p===2 && c.listing!==undefined?cases[0]:c)
       tab.value=t
       window.scrollTo(0,0)
     }
     function review(){
-      if(current.value.stale || !reasons[choice.value].slice(1).includes(reason.value)) return
-      const label=reasons[choice.value][0]
+      if(current.value.stale || !reasons.value[choice.value].slice(1).includes(reason.value)) return
+      const label=reasons.value[choice.value][0]
       reviews.value[current.value.ref]=label
       events.value.unshift({id:selected.value,label,reason:reason.value})
       reason.value=''
@@ -364,12 +512,17 @@ Vue.createApp({
       filter.value='Alle'
     }
     function reset(){
+      clearInput()
+      kind.value='Company'
+      extended.value=false
+      cases.splice(fixtures.length)
       reviews.value={}
       events.value=[]
       limit.value=75
       go(3,cases[0])
     }
-    return {cases,pages,icons,fields,tabs,reasons,compare,page,selected,tab,query,filter,choice,
+    return {kind,kinds,draft,result,extended,clearInput,sample,runManual,handoff,fixtures,comparison,listingId,
+      cases,pages,icons,tabs,reasons,compare,page,selected,tab,query,filter,choice,
       reason,limit,ran,current,state,open,shown,log,select,go,review,reset}
   }
 }).mount('#app')
