@@ -12,6 +12,7 @@
 | `cheat-sheets/` | `/cheat-sheets/` | Eigenständige öffentliche Kurzreferenzen (tmux) |
 | `/` | Öffentliche Startseite mit Projektlinks | Dieses Repository (`index.html`) |
 | `formnext-2026/` | `/formnext-2026/` | `context-loom/_workbench/formnext-2026/` (Stelenreview 2025/2026) |
+| `compliance-screening/` | `/compliance-screening/` | `context-loom/compliance-screening/gui/` → `node build.mjs` |
 | `compliance-traceability/` | `/compliance-traceability/` | `context-loom/compliance-traceability/viewer/index.html` und `examples/trbs-1115-teil-1-2026.json` |
 
 GitHub Pages veröffentlicht `main` aus `/(root)`. Die Startseite verlinkt die veröffentlichten statischen Anwendungen direkt. Die Anwendungen verwenden relative URL-Pfade.
@@ -91,3 +92,11 @@ Gedruckt werden soll auf dem Bambu Lab A1 mit 0,2-mm-Düse (PLA,
 `lego/batmobil/batwing_spoiler.scad` (CC0); STL und PNG-Vorschau werden
 mittels GitHub Actions aus dieser Datei erzeugt. Das Repository enthält
 keine LEGO- oder Batman-Markengrafiken oder Fremdmodelle.
+
+## Compliance Screening
+
+[Interaktive Demo öffnen](https://context-loom.github.io/public-pages/compliance-screening/)
+
+Führende Quelle ist `context-loom/compliance-screening`, Revision `dddbc97f6facd3d9b492acd21c2f0154e2af251f`. In `gui/` mit Node 24.24.0 `node build.mjs` ausführen und ausschließlich `dist/index.html` nach `compliance-screening/index.html` übernehmen. Die Datei enthält Vue 3.5.47 mit MIT-Lizenz.
+
+Alle Organisationen, Listungen, Bewertungen und Scores sind fiktiv. Die Demo arbeitet lokal im Browser und führt keine Sanktionslistenprüfung durch. Nach dem Deployment im Clearing die unterschiedlichen Registernummern vergleichen, eine Testbewertung begründen und den Verlauf öffnen. Beim Fall mit veraltetem Quellenstand muss die Bewertung gesperrt bleiben.
