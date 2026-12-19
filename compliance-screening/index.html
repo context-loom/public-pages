@@ -135,6 +135,53 @@ footer{margin-top:20px}
 .results,.case,.top h2,article td,.assessment{overflow-wrap:anywhere;min-width:0}
 @media(max-width:850px){.manual{grid-template-columns:100%}.actions{gap:6px}}
 @media(max-width:480px){.manual .segments button{font-size:12px}.places label:last-child{min-width:88px}}
+/* List inventory and revision comparison */
+.source-list .case{padding:12px 16px}
+.source-list .case strong{margin:0 0 5px;color:var(--ink)}
+.source-list b{font-size:14px;color:var(--teal);font-variant-numeric:tabular-nums}
+.source-list .fresh{color:#17665b}
+.source-list .stale{color:#a43620;font-weight:600}
+.searchbar{display:grid;grid-template-columns:1fr 165px;gap:12px;margin-top:18px}
+.searchbar input{cursor:text}
+.explorer .notice{background:#fff5e3;color:#7e4c04;margin:0;padding:12px 23px;font-size:13px}
+.result-count{padding:13px 23px;flex-wrap:wrap;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip.Neu{background:#def4eb;color:#16604d}
+.chip.Geändert{background:#e8f1fc;color:#254f79}
+.chip.Entfernt,.chip.Veraltet{background:#ffebe7;color:#9c3720}
+.chips button:hover,.chips button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px currentColor}
+.entries small{display:block;font-weight:400}
+.explorer .link{padding:0;text-align:left;white-space:normal}
+.entries td{font-size:13px}
+.entries .link{font-size:14px;margin-bottom:3px}
+.entries tr:hover{background:#f8fbfc}
+.detail .pad>.link{margin-bottom:20px}
+.detail dl{display:grid;grid-template-columns:minmax(135px,34%) 1fr;gap:10px 18px}
+.detail dt{color:var(--muted)}
+.detail dd{margin:0;overflow-wrap:anywhere}
+.detail dl+h3{padding-top:18px;margin-top:20px;border-top:1px solid var(--line)}
+.detail .diff{margin-top:20px}
+.detail .diff td:last-child{background:#edf8f5}
+@media(max-width:900px){
+ .source-list .case{min-width:185px}
+ .source-list .pad{padding-block:12px}
+}
+@media(max-width:650px){
+ .searchbar{grid-template-columns:1fr}
+ .inventory .pad>.between{align-items:flex-start;flex-direction:column;gap:4px}
+ .entries,.entries tbody{display:block}
+ .entries thead{display:none}
+ .entries tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 15px;border-top:1px solid var(--line)}
+ .entries td,.entries td:first-child,.entries td:last-child{border:0;padding:0}
+ .entries td:first-child{grid-column:1/3;grid-row:1}
+ .entries td:last-child{grid-column:2;grid-row:1;justify-self:end;text-align:right;pointer-events:none}
+ .entries td:first-child{padding-right:98px}
+ .entries td:nth-child(2){grid-row:2;grid-column:1}
+ .entries td:nth-child(3){grid-row:2;grid-column:2;text-align:right}
+ .detail dl{grid-template-columns:1fr;gap:4px}
+ .detail dd{margin-bottom:10px}
+ .explorer .notice,.result-count{padding:12px 15px}
+}
 </style>
 </head>
 <body>
@@ -146,7 +193,7 @@ footer{margin-top:20px}
   <nav><button v-for="i in [0,5,1,2,3,4]" :class="{active:i===page}" @click="go(i)">
     <svg viewBox="0 0 24 24"><path :d="icons[i]"/></svg>{{pages[i]}}<b v-if="i===3">{{open.length}}</b>
   </button></nav>
-  <div class="sidefoot"><strong>Demo · 02</strong><p>Nur Testdaten verwenden. Änderungen gelten bis zum Neuladen.</p></div>
+  <div class="sidefoot"><strong>Demo · 03</strong><p>Nur Testdaten verwenden. Änderungen gelten bis zum Neuladen.</p></div>
 </aside>
 <main>
 <header><span>Compliance Screening <i> / </i> <strong>{{pages[page]}}</strong></span>
@@ -154,9 +201,9 @@ footer{margin-top:20px}
 </header>
 <section>
 <div class="heading"><div><h1>{{pages[page]}}</h1>
-<p>{{['Prüfungen und Quellenstände im Überblick.','Listeneinträge und Änderungen der letzten Revision durchsuchen.','Vorgegebene Fälle mit einer anderen Schwelle durchspielen.','Vergleiche die Partnerdaten mit dem Listeneintrag und bewerte die Identität.','Öffne einen Prüflauf, um Belege und Bewertungen nachzuvollziehen.','Erfasse einen Geschäftspartner von Hand und vergleiche ihn mit den Testdaten.'][page]}}</p></div>
+<p>{{['Prüfungen und Quellenstände im Überblick.','Quellen durchsuchen, Einträge ansehen und Revisionen vergleichen.','Vorgegebene Fälle mit einer anderen Schwelle durchspielen.','Vergleiche die Partnerdaten mit dem Listeneintrag und bewerte die Identität.','Öffne einen Prüflauf, um Belege und Bewertungen nachzuvollziehen.','Erfasse einen Geschäftspartner von Hand und vergleiche ihn mit den Testdaten.'][page]}}</p></div>
 <div class="actions" v-if="[0,2,3,4].includes(page)">
-<button class="link" v-if="page===3 && current.listing===undefined" @click="go(2)">Im Prüflabor öffnen →</button>
+<button class="link" v-if="page===3 && current.score!==null" @click="go(2)">Im Prüflabor öffnen →</button>
 <button class="primary" @click="go(5)">+ Einzelprüfung</button></div></div>
 
 <div v-if="page===5" class="manual">
@@ -188,10 +235,10 @@ footer{margin-top:20px}
   <template v-else>
    <h2>{{result.input.name}}</h2>
    <div class="alert">Prüfung unvollständig · Der DE-Stand ist veraltet. Keine Freigabe.</div>
-   <p>Durchsuchte Testdaten · {{extended?'EU, UN, USA (SDN) und UK':'EU'}}</p>
+   <p>Durchsuchte Testdaten · {{extended?'EU, UN, USA (SDN und Non-SDN) und UK':'EU'}}</p>
    <h3>{{result.hits.length===0?'Keine Kandidaten im durchsuchten Bestand':result.hits.length===1?'1 Kandidat':result.hits.length+' Kandidaten'}}</h3>
    <div v-for="hit in result.hits" class="match">
-    <small>{{hit.item.source}} · L-{{hit.index+1}}</small>
+    <small>{{hit.item.source}} · {{hit.item.key}}</small>
     <h3>{{hit.item.record.name}}</h3>
     <p>Gefunden über {{hit.evidence.join(' und ')}}</p>
     <p v-if="hit.item.record.birth">Geburtsdatum · {{hit.item.record.birth}}</p>
@@ -212,15 +259,119 @@ footer{margin-top:20px}
  <div class="alert">DE-Maßnahmen · Erforderlicher Stand veraltet. Quellenverantwortliche informieren und P-1038 nachholen.</div>
  <h2>Quellenstände</h2>
 </template>
-<div class="panel" v-if="[0,1,4].includes(page)">
- <div class="tools" v-if="page!==0"><input type="search" v-model="query" placeholder="Name, Quelle oder ID suchen" aria-label="In Testdaten suchen" autocomplete="off"></div>
+<div v-if="page===0" class="panel scroll">
+ <table><thead><tr><th>Quelle</th><th>Revision</th><th>Letzte erfolgreiche Kontrolle</th><th>Einträge</th><th>Status</th></tr></thead>
+ <tbody><tr v-for="s in inventory" :key="s.id">
+  <td><button class="link" @click="explore(s.id)">{{s.name}} →</button></td>
+  <td>{{s.stale?'R01':'R02'}}</td><td>{{s.checked}}</td><td>{{s.count}}</td>
+  <td><span :class="['chip',s.stale?'bad':'good']">{{s.stale?'Veraltet':'Aktuell'}}</span></td>
+ </tr></tbody></table>
+</div>
+
+<div class="workspace explorer" v-if="page===1">
+ <div class="panel source-list">
+  <div class="pad between"><h3>Listen</h3><span class="chip">{{inventory.length}} Quellen</span></div>
+  <div class="items">
+   <button :class="['case',{chosen:!sourceId}]" @click="showSource('',revision)">
+    <div class="between"><strong>Alle Listen</strong><b>{{inventory.reduce((n,s)=>n+s.count,0)}}</b></div>
+    <small>Letzte verfügbare Stände</small>
+   </button>
+   <button v-for="s in inventory" :key="s.id" :class="['case',{chosen:sourceId===s.id}]" @click="showSource(s.id,revision)">
+    <div class="between"><strong>{{s.name}}</strong><b>{{s.count}}</b></div>
+    <div class="between"><span :class="s.stale?'stale':'fresh'">{{s.stale?'R01 · Veraltet':'R02 · Aktuell'}}</span>
+      <small>{{s.checked.slice(0,10)}}</small></div>
+   </button>
+  </div>
+ </div>
+ <div v-if="!focusRow" class="panel inventory">
+  <div class="pad">
+   <div class="between"><h2>{{source?.name||'Alle Listen'}}</h2><small>Testbestand · 19.12.2026</small></div>
+   <p v-if="source">Letzte erfolgreiche Kontrolle · {{source.checked}} Uhr</p>
+   <p v-else>Suche über alle sechs Quellen, unabhängig von Prüffällen.</p>
+   <div class="searchbar">
+    <input type="search" v-model="term" autocomplete="off" aria-label="Listeneinträge suchen" placeholder="Name, Alias, Kennung oder Rechtsgrundlage">
+    <select aria-label="Eintragstyp" v-model="typeFilter"><option value="">Alle Typen</option>
+     <option v-for="(label,key) in kinds" :value="key">{{label}}</option>
+    </select>
+   </div>
+  </div>
+  <div class="tabs" v-if="!source?.stale">
+   <button v-for="(title,id) in {latest:'Letzter Stand',old:'Vorversion R01',diff:'Versionsvergleich'}"
+     :class="{on:revision===id}" @click="revision=id;changeFilter=''">{{title}}</button>
+  </div>
+  <p v-if="!source || source.stale" class="notice">{{source?.stale?'DE-Maßnahmen · Nur der veraltete Stand R01 ist verfügbar. Für die Einzelprüfung gesperrt.':
+     diffMode?'DE fehlt im Vergleich, da nur eine Revision vorliegt.':'DE-Maßnahmen · Der letzte verfügbare Stand R01 ist veraltet.'}}</p>
+  <div class="between result-count" aria-live="polite">
+    <strong>{{results.length}} {{results.length===1?'Eintrag':'Einträge'}}</strong>
+    <div class="chips" v-if="diffMode">
+     <button v-for="n in counts" :aria-pressed="changeFilter===n.label" :class="['chip',n.label]"
+       @click="changeFilter=changeFilter===n.label?'':n.label">{{n.label}} · {{n.count}}</button>
+    </div>
+    <button class="link" v-if="term||typeFilter||changeFilter" @click="term='';typeFilter='';changeFilter=''">Filter löschen</button>
+  </div>
+  <div v-if="results.length" class="scroll">
+   <table class="entries"><thead><tr><th>Name und Kennung</th><th>Quelle</th><th>Typ</th><th>{{diffMode?'R01 → R02':'Revision'}}</th></tr></thead>
+   <tbody><tr v-for="r in results" :key="r.source+r.key">
+    <td><button class="link" @click="showRow(r)">{{r.name}} →</button>
+     <small>{{r.key}} · {{r.birth||r.number||r.city||'Ohne Zusatzangabe'}}</small>
+     <small v-if="r.alias">Alias · {{r.alias}}</small></td>
+    <td>{{sourceOf(r).name}}</td><td>{{kinds[r.kind]}}</td>
+    <td><span :class="['chip',diffMode?delta(r).label:sourceOf(r).stale?'bad':'']">
+      {{diffMode?delta(r).label:sourceOf(r).stale?'R01 · Veraltet':revision==='old'?'R01':'R02'}}</span></td>
+   </tr></tbody></table>
+  </div>
+  <div class="pad" v-else>Keine passenden Listeneinträge. Ändere die Filter oder wähle eine andere Liste.</div>
+ </div>
+ <div class="panel detail" v-else>
+  <div class="pad">
+   <button class="link" @click="focusRow=null">← Zurück zu den Einträgen</button>
+   <div class="between">
+    <small>{{sourceOf(focusRow).name}} · {{focusRow.key}} · {{revision==='old'||!selectedDiff.after||sourceOf(focusRow).stale?'R01':'R02'}}</small>
+    <span class="chip">{{kinds[focusRow.kind]}}</span>
+   </div>
+   <h2>{{focusRow.name}}</h2>
+   <p v-if="focusRow.alias">Alias · {{focusRow.alias}}</p>
+  </div>
+  <div class="notice" v-if="sourceOf(focusRow).stale">DE-Stand veraltet · Nur historische Ansicht.</div>
+  <div class="notice" v-if="!selectedDiff.after">Dieser Eintrag fehlt in R02. Eine rechtliche Aufhebung ist damit nicht belegt.</div>
+  <div class="tabs">
+   <button v-for="label in ['Stammdaten','Originaldaten','Versionsvergleich']" :class="{on:pane===label}" @click="pane=label">{{label}}</button>
+  </div>
+  <div v-if="pane==='Stammdaten'" class="pad">
+   <h3>Identität</h3>
+   <dl><template v-for="k in ['party','alias','number','birth','city','country']">
+     <dt>{{details[k]}}</dt><dd>{{display(focusRow,k)}}</dd>
+   </template></dl>
+   <h3>Listung</h3>
+   <dl><template v-for="k in ['regime','reference','reason','published','effective']">
+     <dt>{{details[k]}}</dt><dd>{{display(focusRow,k)}}</dd>
+   </template></dl>
+  </div>
+  <div v-else-if="pane==='Originaldaten'" class="pad">
+   <h3>Synthetischer Quelldatensatz</h3>
+   <p>Unveränderte JSON-Testdaten der angezeigten Revision. Alle Rechtsverweise sind erfunden.</p>
+   <pre>{{JSON.stringify(focusRow,null,2)}}</pre>
+  </div>
+  <div v-else class="pad">
+   <div class="between"><h3>Änderungen von R01 zu R02</h3><span :class="['chip',selectedDiff.label]">{{selectedDiff.label}}</span></div>
+   <p v-if="sourceOf(focusRow).stale">Keine zweite Revision verfügbar.</p>
+   <p v-else-if="!selectedDiff.fields.length">Die beiden Revisionen stimmen für diesen Eintrag überein.</p>
+   <div v-else class="scroll"><table class="diff"><thead><tr><th>Feld</th><th>R01</th><th>R02</th></tr></thead>
+    <tbody><tr v-for="k in selectedDiff.fields" :key="k"><td>{{details[k]}}</td>
+      <td>{{display(selectedDiff.before,k)}}</td><td>{{display(selectedDiff.after,k)}}</td>
+    </tr></tbody></table></div>
+  </div>
+ </div>
+</div>
+
+<div class="panel" v-if="page===4">
+ <div class="tools"><input type="search" v-model="query" placeholder="Name, Quelle oder ID suchen" aria-label="In Testdaten suchen" autocomplete="off"></div>
  <div class="scroll"><table><thead><tr>
- <th v-for="label in (page===4?['Prüfung','Partner','Quelle','Status','']:['Quelle','Stand','Listeneintrag','Änderung',''])">{{label}}</th>
+ <th v-for="label in ['Prüfung','Partner','Quelle','Status','']">{{label}}</th>
  </tr></thead><tbody>
  <tr v-for="c in shown">
- <template v-if="page===4"><td>{{c.ref}} · {{c.time}}</td><td>{{c.input.name}}</td><td>{{c.source}}</td><td>{{state(c)}}</td></template>
- <template v-else><td>{{c.source}}</td><td><span :class="['chip',c.stale?'bad':'good']">{{c.stale?'Veraltet':'R02'}}</span></td><td>{{c.record.name||'—'}}</td><td>{{c.change}}</td></template>
- <td><button class="link" @click="go(3,c,page===4?3:1)">{{page===4?'Verlauf':'Beleg'}} →</button></td></tr>
+ <td>{{c.ref}} · {{c.time}}</td><td>{{c.input.name}}</td><td>{{c.source}}</td><td>{{state(c)}}</td>
+ <td><button class="link" @click="go(3,c,3)">Verlauf →</button></td></tr>
  </tbody></table></div>
  <p class="pad" v-if="!shown.length">Keine passenden Testdaten.</p>
 </div>
@@ -257,7 +408,7 @@ footer{margin-top:20px}
     <div class="score"><small>Match-Score</small><strong>{{current.stale || current.score===null?'—':current.score+' %'}}</strong><span>Simulation</span></div>
    </div>
    <div class="tabs"><button v-for="(name,i) in tabs" :class="{on:i===tab}" @click="tab=i">{{name}}</button></div>
-   <div v-if="current.listing!==undefined" class="alert">Nur Identitätsvergleich · Gesamtprüfung unvollständig, DE-Stand veraltet.</div>
+   <div v-if="current.score===null" class="alert">Nur Identitätsvergleich · Gesamtprüfung unvollständig, DE-Stand veraltet.</div>
    <div v-if="current.stale" class="alert">{{current.hint}}</div>
    <template v-if="tab===0 && !current.stale">
     <div class="scroll"><table><thead><tr><th>Merkmal</th><th>Geschäftspartner</th><th>Listeneintrag</th><th>Vergleich</th></tr></thead>
@@ -267,9 +418,9 @@ footer{margin-top:20px}
    </template>
    <div class="pad" v-if="tab===1"><h3>{{current.source}} · {{current.scope}}</h3>
     <p>{{current.change}}</p>
-    <template v-if="!current.stale"><p>Testlistung L-{{listingId}} · Revision 02 · Fiktiver Beleg B-0{{listingId}}</p>
+    <template v-if="!current.stale"><p>Testlistung {{current.key}} · Revision 02</p>
     <pre>{{JSON.stringify(current.record,null,2)}}</pre></template>
-    <button class="link" @click="go(1)">Alle Quellen ansehen →</button></div>
+    <button class="link" @click="exploreCase">{{current.stale?'DE-Stand ansehen':'Zum Listeneintrag'}} →</button></div>
    <div class="pad" v-if="tab===2"><h3>Technischer Prüfnachweis</h3>
    <p>{{current.ref}} · Eingabe V1 · Regelwerk Demo 1 · {{current.stale?'Matching ausgesetzt':current.score===null?'Lokale Testsuche, keine Yente-Abfrage':'Fester Testwert, keine Yente-Abfrage'}}</p>
    <pre>{{JSON.stringify(current.input,null,2)}}</pre><button v-if="current.score!==null" class="link" @click="go(2)">Schwelle im Prüflabor testen →</button></div>
@@ -331,69 +482,171 @@ THE SOFTWARE.
 `,-1),a())),e.components.length&&(ay(e.components,"component",n),(e.directives.length||e.temps>0)&&a()),e.directives.length&&(ay(e.directives,"directive",n),e.temps>0&&a()),e.temps>0){i("let ");for(let t=0;t<e.temps;t++)i(`${t>0?", ":""}_temp${t}`)}return(e.components.length||e.directives.length||e.temps)&&(i(`
 `,0),a()),c||i("return "),e.codegenNode?aS(e.codegenNode,n):i("null"),f&&(o(),i("}")),o(),i("}"),{ast:e,code:n.code,preamble:"",map:n.map?n.map.toJSON():void 0}}(o,s)}(e,k({},a9,t,{nodeTransforms:[ci,...cl,...t.nodeTransforms||[]],directiveTransforms:k({},cs,t.directiveTransforms||{}),transformHoist:null}))}(e,i),s=Function(l)();return s._rc=!0,co[n]=s}return iJ(ca),e.BaseTransition=nT,e.BaseTransitionPropsValidators=nC,e.Comment=ip,e.DeprecationTypes=null,e.EffectScope=e_,e.ErrorCodes={SETUP_FUNCTION:0,0:"SETUP_FUNCTION",RENDER_FUNCTION:1,1:"RENDER_FUNCTION",NATIVE_EVENT_HANDLER:5,5:"NATIVE_EVENT_HANDLER",COMPONENT_EVENT_HANDLER:6,6:"COMPONENT_EVENT_HANDLER",VNODE_HOOK:7,7:"VNODE_HOOK",DIRECTIVE_HOOK:8,8:"DIRECTIVE_HOOK",TRANSITION_HOOK:9,9:"TRANSITION_HOOK",APP_ERROR_HANDLER:10,10:"APP_ERROR_HANDLER",APP_WARN_HANDLER:11,11:"APP_WARN_HANDLER",FUNCTION_REF:12,12:"FUNCTION_REF",ASYNC_COMPONENT_LOADER:13,13:"ASYNC_COMPONENT_LOADER",SCHEDULER:14,14:"SCHEDULER",COMPONENT_UPDATE:15,15:"COMPONENT_UPDATE",APP_UNMOUNT_CLEANUP:16,16:"APP_UNMOUNT_CLEANUP"},e.ErrorTypeStrings=null,e.Fragment=id,e.KeepAlive={name:"KeepAlive",__isKeepAlive:!0,props:{include:[String,RegExp,Array],exclude:[String,RegExp,Array],max:[String,Number]},setup(e,{slots:t}){let n=iU(),r=n.ctx,i=new Map,l=new Set,s=null,o=n.suspense,{renderer:{p:a,m:c,um:u,o:{createElement:d}}}=r,f=d("div");function h(e){n3(e),u(e,n,o,!0)}function p(e){i.forEach((t,n)=>{let r=i0(nQ(t)?t.type.__asyncResolved||{}:t.type);r&&!e(r)&&g(n)})}function g(e){let t=i.get(e);!t||s&&iT(t,s)?s&&(null==s.key?s.type:s.key)===e&&(n3(s),t&&n3(t)):h(t),i.delete(e),l.delete(e)}r.activate=(e,t,n,r,i)=>{let l=e.component;c(e,t,n,0,o),a(l.vnode,e,t,n,l,o,r,e.slotScopeIds,i),r1(()=>{l.isDeactivated=!1,l.a&&K(l.a);let t=e.props&&e.props.onVnodeMounted;t&&iD(t,l.parent,e)},o)},r.deactivate=e=>{let t=i.get(null==e.key?e.type:e.key);if(!t||t.component!==e.component)return!1;let n=e.component;return r9(n.m),r9(n.a),c(e,f,null,1,o),r1(()=>{n.da&&K(n.da);let t=e.props&&e.props.onVnodeUnmounted;t&&iD(t,n.parent,e),n.isDeactivated=!0},o),!0},no(()=>[e.include,e.exclude],([e,t])=>{e&&p(t=>n0(e,t)),t&&p(e=>!n0(t,e))},{flush:"post",deep:!0});let m=null,v=()=>{if(null!=m)if(ie(n.subTree.type)){let e=()=>{let e=n4(n.subTree);e.component&&i.set(m,e)};n.subTree.suspense.pendingBranch?r1(e,n.subTree.suspense):e()}else i.set(m,n4(n.subTree))};return n7(v),rt(v),rn(()=>{i.forEach(e=>{let{subTree:t,suspense:r}=n,i=n4(t);if(e.type===i.type&&e.key===i.key){n3(i);let e=i.component.da;e&&r1(e,r);return}h(e)})}),()=>{if(m=null,!t.default)return s=null;let n=t.default(),r=n[0];if(n.length>1)return s=null,n;if(!ik(r)||!(4&r.shapeFlag)&&!(128&r.shapeFlag))return s=null,r;let o=n4(r);if(o.type===ip)return s=null,o;let a=o.type,c=i0(nQ(o)?o.type.__asyncResolved||{}:a),{include:u,exclude:d,max:f}=e;if(u&&(!c||!n0(u,c))||d&&c&&n0(d,c))return o.shapeFlag&=-257,s=o,r;let h=null==o.key?a:o.key,p=i.get(h);return o.el&&(o=iR(o),128&r.shapeFlag&&(r.ssContent=o)),m=h,p?(o.el=p.el,o.component=p.component,o.transition&&nI(o,o.transition),o.shapeFlag|=512,l.delete(h),l.add(h)):(l.add(h),f&&l.size>parseInt(f,10)&&g(l.values().next().value)),o.shapeFlag|=256,s=o,ie(r.type)?r:o}}},e.ReactiveEffect=eC,e.Static=ig,e.Suspense={name:"Suspense",__isSuspense:!0,process(e,t,n,r,i,l,s,o,a,c){if(null==e)!function(e,t,n,r,i,l,s,o,a){let{p:c,o:{createElement:u}}=a,d=u("div"),f=e.suspense=is(e,i,r,t,d,n,l,s,o,a);c(null,f.pendingBranch=e.ssContent,d,null,r,f,l,s),f.deps>0?(ii(e,"onPending"),ii(e,"onFallback"),c(null,e.ssFallback,t,n,r,null,l,s),iu(f,e.ssFallback)):f.resolve(!1,!0)}(t,n,r,i,l,s,o,a,c);else{let u=e.suspense;if(l&&l.deps>0&&!l.isHydrating){let n=u.parentComponent;if(n&&n.suspense===l&&n.suspenseId!==l.pendingId?l.pendingBranch&&!iT(t.ssContent,u.pendingBranch||u.activeBranch):!u.isInFallback){t.suspense=u,u.vnode=t,t.el=e.el;return}}!function(e,t,n,r,i,l,s,o,{p:a,um:c,o:{createElement:u}}){let d=t.suspense=e.suspense;d.vnode=t,t.el=e.el;let f=t.ssContent,h=t.ssFallback,{activeBranch:p,pendingBranch:g,isInFallback:m,isHydrating:v}=d;if(g)d.pendingBranch=f,iT(g,f)?(d.deps++,a(g,f,v?n:d.hiddenContainer,null,i,d,l,s,o),d.deps--,d.deps<=0?d.resolve():!m||v||d.isFallbackMountPending||(a(p,h,n,r,i,null,l,s,o),iu(d,h))):(d.pendingId=it++,v?(d.isHydrating=!1,d.activeBranch=g):c(g,i,d),d.deps=0,ia(d),d.hiddenContainer=u("div"),m?(a(null,f,d.hiddenContainer,null,i,d,l,s,o),d.deps<=0?d.resolve():d.isFallbackMountPending||(a(p,h,n,r,i,null,l,s,o),iu(d,h))):p&&iT(p,f)?(a(p,f,n,r,i,d,l,s,o),d.resolve(!0),d.pendingId=it++,d.deps=0):(a(null,f,d.hiddenContainer,null,i,d,l,s,o),d.deps<=0&&d.resolve()));else if(p&&iT(p,f))a(p,f,n,r,i,d,l,s,o),iu(d,f);else if(ii(t,"onPending"),d.pendingBranch=f,d.pendingId=it++,a(null,f,d.hiddenContainer,null,i,d,l,s,o),d.deps<=0)d.resolve();else{let{timeout:e}=d;e>0?d.timeoutTimer=setTimeout(()=>{d.timeoutTimer=void 0,d.fallback(d.vnode.ssFallback)},e):0===e&&d.fallback(h)}}(e,t,n,r,i,s,o,a,c)}},hydrate:function(e,t,n,r,i,l,s,o,a){let c=t.suspense=is(t,r,n,e.parentNode,document.createElement("div"),null,i,l,s,o,!0),u=a(e,c.pendingBranch=t.ssContent,n,c,l,s);return 0===c.deps&&c.resolve(!1,!0),u},normalize:function(e){let{shapeFlag:t,children:n}=e,r=32&t;e.ssContent=io(r?n.default:n),e.ssFallback=r?io(n.fallback):iE(ip)}},e.Teleport={name:"Teleport",__isTeleport:!0,process(e,t,n,r,i,l,s,o,a,c){let{mc:u,pc:d,pbc:f,o:{insert:h,querySelector:p,createText:g,parentNode:m}}=c,v=nf(t.props),{dynamicChildren:y}=t,b=(e,t,n)=>{16&e.shapeFlag&&u(e.children,t,n,i,l,s,o,a)},_=(e=t)=>{let n=nf(e.props),r=e.target=ng(e.props,p),l=ny(r,e,g,h);r&&("svg"!==s&&nh(r)?s="svg":"mathml"!==s&&np(r)&&(s="mathml"),i&&i.isCE&&(i.ce._teleportTargets||(i.ce._teleportTargets=new Set)).add(r),n||(b(e,r,l),nv(e,!1)))},S=e=>{let t=()=>{if(nu.get(e)===t){if(nu.delete(e),nf(e.props)){let t=m(e.el)||n;b(e,t,e.anchor),nv(e,!0)}_(e)}};nu.set(e,t),r1(t,l)};if(null==e){let e,i=t.el=g(""),s=t.anchor=g("");if(h(i,n,r),h(s,n,r),(e=t.props)&&(e.defer||""===e.defer)||l&&l.pendingBranch)return void S(t);v&&(b(t,n,s),nv(t,!0)),_()}else{t.el=e.el;let r=t.anchor=e.anchor,u=nu.get(e);if(u){u.flags|=8,nu.delete(e),S(t);return}t.targetStart=e.targetStart;let h=t.target=e.target,g=t.targetAnchor=e.targetAnchor,m=nf(e.props),b=m?n:h,_=m?r:g;if("svg"===s||nh(h)?s="svg":("mathml"===s||np(h))&&(s="mathml"),y?(f(e.dynamicChildren,y,b,i,l,s,o),r5(e,t,!0)):a||d(e,t,b,_,i,l,s,o,!1),v)m?t.props&&e.props&&t.props.to!==e.props.to&&(t.props.to=e.props.to):nm(t,n,r,c,1);else if((t.props&&t.props.to)!==(e.props&&e.props.to)){let e=ng(t.props,p);e&&(t.target=e,nm(t,e,null,c,0))}else m&&nm(t,h,g,c,1);nv(t,v)}},remove(e,t,n,{um:r,o:{remove:i}},l){let{shapeFlag:s,children:o,anchor:a,targetStart:c,targetAnchor:u,target:d,props:f}=e,h=nf(f),p=l||!h,g=nu.get(e);if(g&&(g.flags|=8,nu.delete(e)),d&&(i(c),i(u)),l&&i(a),!g&&(h||d)&&16&s)for(let e=0;e<o.length;e++){let i=o[e];r(i,t,n,p,!!i.dynamicChildren)}},move:nm,hydrate:function(e,t,n,r,i,l,{o:{nextSibling:s,parentNode:o,querySelector:a,insert:c,createText:u}},d){function f(e,n){let r=n;for(;r;){if(r&&8===r.nodeType){if("teleport start anchor"===r.data)t.targetStart=r;else if("teleport anchor"===r.data){t.targetAnchor=r,e._lpa=t.targetAnchor&&s(t.targetAnchor);break}}r=s(r)}}function h(e,t){t.anchor=d(s(e),t,o(e),n,r,i,l)}let p=t.target=ng(t.props,a),g=nf(t.props);if(p){let a=p._lpa||p.firstChild;if(16&t.shapeFlag)if(g)f(p,a),h(e,t),t.targetAnchor||ny(p,t,u,c,o(e)===p?e:null);else{t.anchor=s(e),f(p,a);let o=!!t.targetAnchor;o||ny(p,t,u,c),d(o?a&&s(a):null,t,p,n,r,i,l,t.targetAnchor)}nv(t,g)}else g&&16&t.shapeFlag&&(h(e,t),t.targetStart=e,t.targetAnchor=s(e));return t.anchor&&s(t.anchor)}},e.Text=ih,e.TrackOpTypes={GET:"get",HAS:"has",ITERATE:"iterate"},e.Transition=ll,e.TransitionGroup=lY,e.TriggerOpTypes={SET:"set",ADD:"add",DELETE:"delete",CLEAR:"clear"},e.VueElement=lK,e.assertNumber=function(e,t){},e.callWithAsyncErrorHandling=tW,e.callWithErrorHandling=tq,e.camelize=B,e.capitalize=H,e.cloneVNode=iR,e.compatUtils=null,e.compile=ca,e.computed=i1,e.createApp=sm,e.createBlock=iC,e.createCommentVNode=iM,e.createElementBlock=function(e,t,n,r,i,l){return ix(iA(e,t,n,r,i,l,!0))},e.createElementVNode=iA,e.createHydrationRenderer=r2,e.createPropsRestProxy=function(e,t){let n={};for(let r in e)t.includes(r)||Object.defineProperty(n,r,{enumerable:!0,get:()=>e[r]});return n},e.createRenderer=function(e){return r6(e)},e.createSSRApp=sv,e.createSlots=function(e,t){for(let n=0;n<t.length;n++){let r=t[n];if(A(r))for(let t=0;t<r.length;t++)e[r[t].name]=r[t].fn;else r&&(e[r.name]=r.key?(...e)=>{let t=r.fn(...e);return t&&(t.key=r.key),t}:r.fn)}return e},e.createStaticVNode=function(e,t){let n=iE(ig,null,e);return n.staticCount=t,n},e.createTextVNode=iO,e.createVNode=iE,e.customRef=tF,e.defineAsyncComponent=function(e){let t;E(e)&&(e={loader:e});let{loader:n,loadingComponent:r,errorComponent:i,delay:l=200,hydrate:s,timeout:o,suspensible:a=!0,onError:c}=e,u=null,d=0,f=()=>{let e;return u||(e=u=n().catch(e=>{if(e=e instanceof Error?e:Error(String(e)),c)return new Promise((t,n)=>{c(e,()=>t((d++,u=null,f())),()=>n(e),d+1)});throw e}).then(n=>e!==u&&u?u:(n&&(n.__esModule||"Module"===n[Symbol.toStringTag])&&(n=n.default),t=n,n)))};return nM({name:"AsyncComponentWrapper",__asyncLoader:f,__asyncHydrate(e,n,r){let i=e.isConnected,l=!1;(n.bu||(n.bu=[])).push(()=>l=!0);let o=()=>{l||e.parentNode&&(!i||e.isConnected)&&r()},a=s?()=>{let t=s(o,t=>(function(e,t){if(nU(e)&&"["===e.data){let n=1,r=e.nextSibling;for(;r;){if(1===r.nodeType){if(!1===t(r))break}else if(nU(r))if("]"===r.data){if(0==--n)break}else"["===r.data&&n++;r=r.nextSibling}}else t(e)})(e,t));t&&(n.bum||(n.bum=[])).push(t)}:o;t?a():f().then(()=>!n.isUnmounted&&a())},get __asyncResolved(){return t},setup(){let e,n,s=ij;if(nP(s),t)return()=>nZ(t,s);let c=e=>{u=null,tK(e,s,13,!i,!0)};if(a&&s.suspense)return f().then(e=>()=>nZ(e,s)).catch(e=>(c(e),()=>i?iE(i,{error:e}):null));let d=tA(!1),h=tA(),p=tA(!!l);return eS(()=>{null!=e&&clearTimeout(e),null!=n&&clearTimeout(n)}),l&&(n=setTimeout(()=>{s.isUnmounted||(p.value=!1)},l)),null!=o&&(e=setTimeout(()=>{if(!s.isUnmounted&&!d.value&&!h.value){let e=Error(`Async component timed out after ${o}ms.`);c(e),h.value=e}},o)),f().then(()=>{!s.isUnmounted&&(d.value=!0,s.parent&&nY(s.parent.vnode)&&s.parent.update())}).catch(e=>{if(s.isUnmounted){u=null;return}c(e),h.value=e}),()=>d.value&&t?nZ(t,s):h.value&&i?iE(i,{error:h.value}):r&&!p.value?nZ(r,s):void 0}})},e.defineComponent=nM,e.defineCustomElement=lq,e.defineEmits=function(){return null},e.defineExpose=function(e){},e.defineModel=function(){},e.defineOptions=function(e){},e.defineProps=function(){return null},e.defineSSRCustomElement=(e,t)=>lq(e,t,sv),e.defineSlots=function(){return null},e.devtools=void 0,e.effect=function(e,t){e.effect instanceof eC&&(e=e.effect.fn);let n=new eC(e);t&&k(n,t);try{n.run()}catch(e){throw n.stop(),e}let r=n.run.bind(n);return r.effect=n,r},e.effectScope=function(e){return new e_(e)},e.getCurrentInstance=iU,e.getCurrentScope=function(){return l},e.getCurrentWatcher=function(){return g},e.getTransitionRawChildren=nR,e.guardReactiveProps=iI,e.h=i2,e.handleError=tK,e.hasInjectionContext=function(){return!!(iU()||rR)},e.hydrate=(...e)=>{sp().hydrate(...e)},e.hydrateOnIdle=(e=1e4)=>t=>{let n=nG(t,{timeout:e});return()=>nX(n)},e.hydrateOnInteraction=(e=[])=>(t,n)=>{I(e)&&(e=[e]);let r=!1,i=e=>{r||(r=!0,l(),t(),e.target.dispatchEvent(new e.constructor(e.type,e)))},l=()=>{n(t=>{for(let n of e)t.removeEventListener(n,i)})};return n(t=>{for(let n of e)t.addEventListener(n,i,{once:!0})}),l},e.hydrateOnMediaQuery=e=>t=>{if(e){let n=matchMedia(e);if(!n.matches)return n.addEventListener("change",t,{once:!0}),()=>n.removeEventListener("change",t);t()}},e.hydrateOnVisible=e=>(t,n)=>{let r=new IntersectionObserver(e=>{for(let n of e)if(n.isIntersecting){r.disconnect(),t();break}},e),i=e=>{if(function(e){let{top:t,left:n,bottom:r,right:i}=e.getBoundingClientRect(),{innerHeight:l,innerWidth:s}=window;return(t>0&&t<l||r>0&&r<l)&&(n>0&&n<s||i>0&&i<s)}(e))return t(),r.disconnect(),!1;if("contents"===getComputedStyle(e).display){for(let t=0;t<e.children.length;t++)if(!1===i(e.children[t]))return!1}r.observe(e)};return n(e=>{if(e instanceof Element)return i(e)}),()=>r.disconnect()},e.initCustomFormatter=function(){},e.initDirectivesForSSR=_,e.inject=ni,e.isMemoSame=i6,e.isProxy=tx,e.isReactive=tb,e.isReadonly=t_,e.isRef=tN,e.isRuntimeOnly=()=>!d,e.isShallow=tS,e.isVNode=ik,e.markRaw=tk,e.mergeDefaults=function(e,t){let n=ry(e);for(let e in t){if(e.startsWith("__skip"))continue;let r=n[e];r?A(r)||E(r)?r=n[e]={type:r,default:t[e]}:r.default=t[e]:null===r&&(r=n[e]={default:t[e]}),r&&t[`__skip_${e}`]&&(r.skipFactory=!0)}return n},e.mergeModels=function(e,t){return e&&t?A(e)&&A(t)?e.concat(t):k({},ry(e),ry(t)):e||t},e.mergeProps=i$,e.nextTick=t0,e.nodeOps=i7,e.normalizeClass=er,e.normalizeProps=function(e){if(!e)return null;let{class:t,style:n}=e;return t&&!I(t)&&(e.class=er(t)),n&&(e.style=Z(n)),e},e.normalizeStyle=Z,e.onActivated=n1,e.onBeforeMount=n9,e.onBeforeUnmount=rn,e.onBeforeUpdate=re,e.onDeactivated=n2,e.onErrorCaptured=ro,e.onMounted=n7,e.onRenderTracked=rs,e.onRenderTriggered=rl,e.onScopeDispose=eS,e.onServerPrefetch=ri,e.onUnmounted=rr,e.onUpdated=rt,e.onWatcherCleanup=tU,e.openBlock=iy,e.patchProp=lU,e.popScopeId=function(){t7=null},e.provide=nr,e.proxyRefs=tP,e.pushScopeId=function(e){t7=e},e.queuePostFlushCb=t6,e.reactive=tg,e.readonly=tv,e.ref=tA,e.registerRuntimeCompiler=iJ,e.render=sg,e.renderList=function(e,t,n,r){let i,l=n&&n[r],s=A(e);if(s||I(e)){let n=s&&tb(e),r=!1,o=!1;n&&(r=!tS(e),o=t_(e),e=ez(e)),i=Array(e.length);for(let n=0,s=e.length;n<s;n++)i[n]=t(r?o?tw(tT(e[n])):tT(e[n]):e[n],n,void 0,l&&l[n])}else if("number"==typeof e)if(!Number.isInteger(e)||e<0)i=[];else{i=Array(e);for(let n=0;n<e;n++)i[n]=t(n+1,n,void 0,l&&l[n])}else if(O(e))if(e[Symbol.iterator])i=Array.from(e,(e,n)=>t(e,n,void 0,l&&l[n]));else{let n=Object.keys(e);i=Array(n.length);for(let r=0,s=n.length;r<s;r++){let s=n[r];i[r]=t(e[s],s,r,l&&l[r])}}else i=[];return n&&(n[r]=i),i},e.renderSlot=function(e,t,n,r,i,l){let s;if(null==n&&(n={}),t9.ce||t9.parent&&nQ(t9.parent)&&t9.parent.ce){let e=null!=l&&null==n.key?k({},n,{key:l}):n,i=Object.keys(e).length>0;return"default"!==t&&(e.name=t),iy(),iC(id,null,[iE("slot",e,r&&r())],i?-2:64)}let o=e[t];o&&o._c&&(o._d=!1);let a=im.length;iy();try{let i=o&&function e(t){return t.some(t=>!ik(t)||t.type!==ip&&(t.type!==id||!!e(t.children)))?t:null}(o(n)),a=n.key||l||i&&i.key;s=iC(id,{key:(a&&!R(a)?a:`_${t}`)+(!i&&r?"_fb":"")},i||(r?r():[]),i&&1===e._?64:-2)}catch(e){for(let e=im.length;e>a;e--)ib();throw e}finally{o&&o._c&&(o._d=!0)}return!i&&s.scopeId&&(s.slotScopeIds=[s.scopeId+"-s"]),s},e.resolveComponent=function(e,t){return ru(ra,e,!0,t)||e},e.resolveDirective=function(e){return ru("directives",e)},e.resolveDynamicComponent=function(e){return I(e)?ru(ra,e,!1)||e:e||rc},e.resolveFilter=null,e.resolveTransitionHooks=nN,e.setBlockTracking=iS,e.setDevtoolsHook=_,e.setTransitionHooks=nI,e.shallowReactive=tm,e.shallowReadonly=function(e){return ty(e,!0,tr,tu,tp)},e.shallowRef=tE,e.ssrContextKey=nl,e.ssrUtils=null,e.stop=function(e){e.effect.stop()},e.toDisplayString=ev,e.toHandlerKey=q,e.toHandlers=function(e,t){let n={};for(let r in e)n[t&&/[A-Z]/.test(r)?`on:${r}`:q(r)]=e[r];return n},e.toRaw=tC,e.toRef=function(e,t,n){if(tN(e))return e;if(E(e))return new tD(e);if(!O(e)||!(arguments.length>1))return tA(e);return new t$(e,t,n)},e.toRefs=function(e){let t=A(e)?Array(e.length):{};for(let n in e)t[n]=new t$(e,n,void 0);return t},e.toValue=function(e){return E(e)?e():tO(e)},e.transformVNodeArgs=function(e){},e.triggerRef=function(e){e.dep&&e.dep.trigger()},e.unref=tO,e.useAttrs=function(){return rv().attrs},e.useCssModule=function(e="$style"){return y},e.useCssVars=function(e){let t=iU();if(!t)return;let n=(n=e(t.proxy))=>{Array.from(document.querySelectorAll(`[data-v-owner="${t.uid}"]`)).forEach(e=>lw(e,n))},r={uid:String(t.uid),update:n};eS(()=>r.update=void 0),t.ut=(e,t)=>{e&&(e[lx]=[t,r],lk(e),lC(e)),n()};let i=()=>{let r=e(t.proxy);t.ce?lw(t.ce,r):function e(t,n){if(128&t.shapeFlag){let r=t.suspense;t=r.activeBranch,r.pendingBranch&&!r.isHydrating&&r.effects.push(()=>{e(r.activeBranch,n)})}for(;t.component;)t=t.component.subTree;if(1&t.shapeFlag&&t.el)lw(t.el,n);else if(t.type===id)t.children.forEach(t=>e(t,n));else if(t.type===ig){let{el:e,anchor:r}=t;for(;e&&(lw(e,n),e!==r);)e=e.nextSibling}}(t.subTree,r),n(r)};re(()=>{t6(i)}),n7(()=>{no(i,_,{flush:"post"});let e=new MutationObserver(i);e.observe(t.subTree.el.parentNode,{childList:!0}),rr(()=>e.disconnect())})},e.useHost=lz,e.useId=function(){let e=iU();return e?(e.appContext.config.idPrefix||"v")+"-"+e.ids[0]+e.ids[1]++:""},e.useModel=function(e,t,n=y){let r=iU(),i=B(t),l=U(t),s=rO(e,i),o=tF((s,o)=>{let a,c,u=y;return ns(()=>{let t=e[i];W(a,t)&&(a=t,o())}),{get:()=>(s(),n.get?n.get(a):a),set(e){let s=n.set?n.set(e):e;if(!W(s,a)&&!(u!==y&&W(e,u)))return;let d=r.vnode.props,f=!!(d&&(t in d||i in d||l in d)&&(`onUpdate:${t}`in d||`onUpdate:${i}`in d||`onUpdate:${l}`in d));f||(a=e,o()),r.emit(`update:${t}`,s),W(e,u)&&(W(e,s)&&!W(s,c)||f&&u!==y&&!W(s,a))&&o(),u=e,c=s}}});return o[Symbol.iterator]=()=>{let e=0;return{next:()=>e<2?{value:e++?s||y:o,done:!1}:{done:!0}}},o},e.useSSRContext=()=>{},e.useShadowRoot=function(){let e=lz();return e&&e.shadowRoot},e.useSlots=function(){return rv().slots},e.useTemplateRef=function(e){let t=iU(),n=tE(null);return t&&Object.defineProperty(t.refs===y?t.refs={}:t.refs,e,{enumerable:!0,get:()=>n.value,set:e=>n.value=e}),n},e.useTransitionState=nS,e.vModelCheckbox=st,e.vModelDynamic={created(e,t,n){sa(e,t,n,null,"created")},mounted(e,t,n){sa(e,t,n,null,"mounted")},beforeUpdate(e,t,n,r){sa(e,t,n,r,"beforeUpdate")},updated(e,t,n,r){sa(e,t,n,r,"updated")}},e.vModelRadio=sr,e.vModelSelect=si,e.vModelText=se,e.vShow={name:"show",beforeMount(e,{value:t},{transition:n}){e[ly]="none"===e.style.display?"":e.style.display,n&&t?n.beforeEnter(e):l_(e,t)},mounted(e,{value:t},{transition:n}){n&&t&&n.enter(e)},updated(e,{value:t,oldValue:n},{transition:r}){!t!=!n&&(r?t?(r.beforeEnter(e),l_(e,!0),r.enter(e)):r.leave(e,()=>{l_(e,!1)}):l_(e,t))},beforeUnmount(e,{value:t}){l_(e,t)}},e.version=i3,e.warn=_,e.watch=function(e,t,n){return no(e,t,n)},e.watchEffect=function(e,t){return no(e,null,t)},e.watchPostEffect=function(e,t){return no(e,null,{flush:"post"})},e.watchSyncEffect=ns,e.withAsyncContext=function(e){let t=iU(),n=iK,r=e();iq(),n&&u(!1);let i=()=>{iH(t),n&&u(!0)},l=()=>{iU()!==t&&t.scope.off(),iq(),n&&u(!1)};return M(r)&&(r=r.catch(e=>{throw i(),Promise.resolve().then(()=>Promise.resolve().then(l)),e})),[r,()=>{i(),Promise.resolve().then(l)}]},e.withCtx=nt,e.withDefaults=function(e,t){return null},e.withDirectives=function(e,t){if(null===t9)return e;let n=iY(t9),r=e.dirs||(e.dirs=[]);for(let e=0;e<t.length;e++){let[i,l,s,o=y]=t[e];i&&(E(i)&&(i={mounted:i,updated:i}),i.deep&&tH(l),r.push({dir:i,instance:n,value:l,oldValue:void 0,arg:s,modifiers:o}))}return e},e.withKeys=(e,t)=>{let n=e._withKeys||(e._withKeys={}),r=t.join("."),i=n[r];if(i)return i;let l=t.some(e=>"left"===e||"right"===e);return n[r]=n=>{if(!("key"in n))return l?e(n):void 0;let r=U(n.key);if(t.some(e=>e===r||sd[e]===r))return e(n)}},e.withMemo=function(e,t,n,r){let i=n[r];if(i&&i6(i,e))return i;let l=t();return l.memo=e.slice(),l.cacheIndex=r,n[r]=l},e.withModifiers=(e,t)=>{if(!e)return e;let n=e._withMods||(e._withMods={}),r=t.join(".");return n[r]||(n[r]=(n,...r)=>{for(let e=0;e<t.length;e++){let r=su[t[e]];if(r&&r(n,t))return}return e(n,...r)})},e.withScopeId=e=>nt,e}({});
 </script>
-<script>                                                                                     
-                
-                                                                                                                                    
-                                                                       
- 
+<script>// Static synthetic source records. Never derive the list inventory from partner checks.
+                                                 
+const kinds = {Company:'Unternehmen', Organization:'Organisation', Person:'Person'}
+                                                                                     
 function company(name       , number       , city       , country       )       {
   return {name, number, city, country}
 }
+function normalize(value       ){
+  return value.trim().normalize('NFD').replace(/\p{M}/gu,'').replace(/\s+/g,' ').toLowerCase()
+}
+
+const sources = [
+  {id:'EU',name:'EU FSF',scope:'EU',checked:'19.12.2026 · 14:15'},
+  {id:'DE',name:'DE-Maßnahmen',scope:'DE',checked:'15.12.2026 · 09:00',stale:true},
+  {id:'UN',name:'UN Consolidated',scope:'UN',checked:'19.12.2026 · 13:10'},
+  {id:'US_SDN',name:'OFAC SDN',scope:'US',checked:'19.12.2026 · 13:45'},
+  {id:'US_NONSDN',name:'OFAC Non-SDN',scope:'US',checked:'19.12.2026 · 13:45'},
+  {id:'UK',name:'UK Sanctions List',scope:'GB',checked:'19.12.2026 · 14:10'}
+]         
+                                            
+            
+                                                                                                  
+                                                                                                
+                                    
+ 
+function row(source         , key       , kind     , name       , extra             )     {
+  return {source,key,kind,name,party:'T-'+key,regime:'Testprogramm '+source,
+    reference:'DEMO-'+key+'/26',reason:'Fiktive Aufnahme in das Testprogramm',
+    published:'2026-12-10',effective:'2026-12-11',...extra}
+}
+const oldRows      =[
+  row('EU','L-1','Company','Orvanta Marine Ltd',{city:'London',country:'GB'}),
+  row('UK','L-2','Company','Novalun Systems Ltd',{number:'GB-DEMO-82',city:'York',country:'GB'}),
+  row('US_SDN','L-3','Company','Nerivo Parts LLC',{city:'Boston',country:'US'}),
+  row('UN','L-4','Company','Telmora Logistics',{city:'Aarhus',country:'DK'}),
+  row('EU','L-5','Organization','Lunaveto Forum',{city:'Bonn',country:'DE'}),
+  row('EU','L-6','Person','Márta Velorin',{birth:'1980-04-15'}),
+  row('EU','L-7','Person','Márta Velorin',{}),
+  row('US_NONSDN','L-8','Company','Iveralo Components',{number:'US-DEMO-8',country:'US'}),
+  row('EU','L-9','Company','Corvella Transit',{country:'BE',city:'Gent'}),
+  row('DE','L-10','Organization','Virellon Forum',{country:'DE',city:'Köln'}),
+  row('EU','L-11','Company','Silvento Optik',{country:'AT',city:'Graz'})
+]
+// No new DE revision exists. The last known row stays readable but is excluded from matching.
+const patches                            ={
+  'L-1':{number:'GB998811'},'L-2':{city:'Leeds'},'L-3':{number:'US-DEMO-3'},
+  'L-4':{city:'Odense'},'L-5':{number:'ORG-DEMO-9'},'L-6':{alias:'Mara Quenel'},
+  'L-7':{birth:'1992-11-02'}
+}
+const latestRows      =[
+  ...oldRows.filter(r=>r.key!=='L-9').map(r=>({...r,...patches[r.key]})),
+  row('EU','L-12','Organization','Polavena Institut',{alias:'Polavena Labs',city:'Wien',country:'AT',
+    published:'2026-12-19',effective:'2026-12-19',reason:'Neue Organisation im Testprogramm'})
+]
+const details = {
+  name:'Name',kind:'Typ',alias:'Alias',number:'Registernummer',birth:'Geburtsdatum',city:'Ort',
+  country:'Land',party:'Entitäts-ID',regime:'Regime',reference:'Rechtsgrundlage (fiktiv)',
+  reason:'Listungsgrund',published:'Veröffentlicht',effective:'Wirksam ab'
+}
+const keys=Object.keys(details)                            
+const inventory=sources.map(s=>({...s,stale:'stale' in s && s.stale,
+  count:latestRows.filter(r=>r.source===s.id).length,
+  previous:oldRows.filter(r=>r.source===s.id).length
+}))
+function sourceOf(row    ){ return inventory.find(s=>s.id===row.source)  }
+function sameListing(a    ,b    ){ return a.source===b.source && a.key===b.key }
+function delta(row    ){
+  const before=oldRows.find(r=>sameListing(row,r))
+  const after=latestRows.find(r=>sameListing(row,r))
+  const fields=keys.filter(k=>before?.[k]!==after?.[k])
+  const label=sourceOf(row).stale?'Veraltet':!before?'Neu':!after?'Entfernt':fields.length?'Geändert':'Unverändert'
+  return {before,after,fields,label}
+}
+function display(row              ,k                     ){
+  if(!row) return '—'
+  return k==='kind'?kinds[row.kind]:row[k]||'—'
+}
+function changes(row    ){
+  const {before,after,fields,label}=delta(row)
+  if(label!=='Geändert') return label
+  return fields.map(k=>details[k]+(before?.[k]?' geändert · '+before[k]+' → ':' ergänzt · ')+display(after,k)).join(' · ')
+}
+const listings=latestRows.filter(r=>!sourceOf(r).stale).map(r=>({
+  key:r.key,kind:r.kind,source:sourceOf(r).name,scope:sourceOf(r).scope,alias:r.alias,
+  record:{...company(r.name,r.number||'',r.city||'',r.country||''),...(r.birth?{birth:r.birth}:{})},
+  change:changes(r)
+}))
+function listing(key       ){ return listings.find(r=>r.key===key)  }
+
+function useExplorer(){
+  const sourceId=ref(''), term=ref(''), typeFilter=ref(''), revision=ref('latest')
+  const changeFilter=ref(''), focusRow=ref(null            ), pane=ref('Stammdaten')
+  const source=computed(()=>inventory.find(s=>s.id===sourceId.value))
+  const diffMode=computed(()=>revision.value==='diff')
+  const union=[...latestRows,...oldRows.filter(r=>!latestRows.some(n=>sameListing(n,r)))]
+  const rows=computed(()=>{
+    const list=diffMode.value?union:revision.value==='old'?oldRows:latestRows
+    const search=normalize(term.value)
+    return list.filter(r=>{
+      if(sourceId.value && sourceId.value!==r.source || typeFilter.value && typeFilter.value!==r.kind) return false
+      const d=delta(r)
+      if(diffMode.value && (d.label==='Veraltet' || d.label==='Unverändert')) return false
+      const versions=diffMode.value?[d.before,d.after]:[r]
+      return versions.some(v=>v && normalize([sourceOf(v).name,kinds[v.kind],...Object.values(v)].join(' ')).includes(search))
+    })
+  })
+  const results=computed(()=>rows.value.filter(r=>!diffMode.value || !changeFilter.value || changeFilter.value===delta(r).label))
+  const counts=computed(()=>['Neu','Geändert','Entfernt'].map(label=>({
+    label,count:rows.value.filter(r=>delta(r).label===label).length
+  })))
+  const selectedDiff=computed(()=>focusRow.value && delta(focusRow.value))
+  function showSource(id='',view='latest'){
+    sourceId.value=id
+    focusRow.value=null
+    revision.value=id==='DE'?'latest':view
+    changeFilter.value=''
+  }
+  function showRow(r    ){
+    focusRow.value=r
+    pane.value=diffMode.value?'Versionsvergleich':'Stammdaten'
+    window.scrollTo(0,0)
+  }
+  function resetExplorer(){
+    term.value=''
+    typeFilter.value=''
+    showSource()
+  }
+  return {sourceId,term,typeFilter,revision,changeFilter,focusRow,pane,source,diffMode,rows,results,counts,
+    selectedDiff,showSource,showRow,resetExplorer}
+}
+
+                
+                                                                                                                                
+                                                                       
+ 
 // Fictitious, independent snapshots. Each case has at most one candidate in this prototype.
 const fixtures           = [
-  {ref:'P-1042',scope:'EU',source:'EU FSF',time:'14:32',cause:'Neuanlage',score:100,
+  {ref:'P-1042',...listing('L-1'),time:'14:32',cause:'Neuanlage',score:100,
    input:company('Orvanta Marine Ltd','GB778822','','GB'),
-   record:company('Orvanta Marine Ltd','GB998811','London','GB'),
-   hint:'Die Namen stimmen überein. Die Registernummern weichen ab. Prüfe, ob beide Nummern aus demselben Register stammen.',
-   change:'Registernummer ergänzt · GB998811'},
-  {ref:'P-1041',scope:'GB',source:'UK Sanctions List',time:'14:18',cause:'Listenänderung',score:94,
+   hint:'Die Namen stimmen überein. Die Registernummern weichen ab. Prüfe, ob beide Nummern aus demselben Register stammen.'},
+  {ref:'P-1041',...listing('L-2'),time:'14:18',cause:'Listenänderung',score:94,
    input:company('Novalune Systems Ltd','GB-DEMO-82','Leeds','GB'),
-   record:company('Novalun Systems Ltd','GB-DEMO-82','Leeds','GB'),
-   hint:'Der Firmenname unterscheidet sich um einen Buchstaben. Die Registernummer ist gleich.',
-   change:'Sitz geändert · York → Leeds'},
-  {ref:'P-1040',scope:'US',source:'OFAC SDN',time:'13:56',cause:'Bestandsprüfung',score:87,
+   hint:'Der Firmenname unterscheidet sich um einen Buchstaben. Die Registernummer ist gleich.'},
+  {ref:'P-1040',...listing('L-3'),time:'13:56',cause:'Bestandsprüfung',score:87,
    input:company('Nerivo Parts Inc','','Detroit','US'),
-   record:company('Nerivo Parts LLC','US-DEMO-3','Boston','US'),
-   hint:'Rechtsform und Sitz weichen ab. Für den Geschäftspartner fehlt die Registernummer.',
-   change:'Registernummer ergänzt · US-DEMO-3'},
-  {ref:'P-1039',scope:'UN',source:'UN Consolidated',time:'13:20',cause:'Neuanlage',score:81,
+   hint:'Rechtsform und Sitz weichen ab. Für den Geschäftspartner fehlt die Registernummer.'},
+  {ref:'P-1039',...listing('L-4'),time:'13:20',cause:'Neuanlage',score:81,
    input:company('Telmora Logistik','','Kiel','DE'),
-   record:company('Telmora Logistics','','Odense','DK'),
-   hint:'Ähnliche Schreibweisen, unterschiedliche Länder. Die Identität bleibt offen.',
-   change:'Sitz geändert · Aarhus → Odense'},
+   hint:'Ähnliche Schreibweisen, unterschiedliche Länder. Die Identität bleibt offen.'},
   {ref:'P-1038',scope:'DE',source:'DE-Maßnahmen',time:'12:05',cause:'Quellenausfall',score:0,stale:true,
    input:company('Virellon Werk GmbH','DE-DEMO-7','Bonn','DE'),
    record:company('','','',''),hint:'Der erforderliche DE-Stand ist veraltet. An die Quellenverantwortlichen eskalieren und die Prüfung nachholen.',
    change:'Aktualisierung fehlgeschlagen · keine neue Revision aktiviert'}
 ]
-                                                 
-const kinds = {Company:'Unternehmen', Organization:'Organisation', Person:'Person'}
-                                                                                                   
-const organization=company('Lunaveto Forum','ORG-DEMO-9','Bonn','DE')
-const listings           = [
-  ...fixtures.filter(c=>!c.stale).map(({source,scope,record,change})=>
-    ({kind:'Company'         ,source,scope,record,change})),
-  {kind:'Organization',scope:'EU',source:'EU FSF',record:organization,
-   change:'Registernummer ergänzt · ORG-DEMO-9'},
-  {kind:'Person',scope:'EU',source:'EU FSF',record:{name:'Márta Velorin',birth:'1980-04-15',number:'',city:'',country:''},
-   alias:'Mara Quenel',change:'Alias ergänzt · Mara Quenel'},
-  {kind:'Person',scope:'EU',source:'EU FSF',record:{name:'Márta Velorin',birth:'1992-11-02',number:'',city:'',country:''},
-   change:'Geburtsdatum ergänzt · 1992-11-02'}
-]
-function normalize(value       ){
-  return value.trim().normalize('NFD').replace(/\p{M}/gu,'').replace(/\s+/g,' ').toLowerCase()
-}
 function findCandidates(kind     ,input      ,extended        ){
   const name=normalize(input.name)
   const number=normalize(input.number)
   if(!name) return []
-  return listings.flatMap((item,index)=>{
+  return listings.flatMap(item=>{
     if(item.kind!==kind || (!extended && item.scope!=='EU')) return []
     const evidence=[]
     if(normalize(item.record.name).includes(name)) evidence.push('Name')
     if(item.alias && normalize(item.alias).includes(name)) evidence.push('Alias '+item.alias)
     if(number && number===normalize(item.record.number)) evidence.push('Registernummer')
-    return evidence.length ? [{item,index,evidence,caseIndex:-1}] : []
+    return evidence.length ? [{item,evidence,caseIndex:-1}] : []
   })
 }
 function emptyInput()      {
@@ -441,7 +694,7 @@ Vue.createApp({
     function sample(){
       clearInput()
       if(kind.value==='Person') Object.assign(draft.value,{name:'Mara Quenel',birth:'1980-04-15'})
-      else Object.assign(draft.value,kind.value==='Organization'?organization:fixtures[0].input)
+      else Object.assign(draft.value,kind.value==='Organization'?listing('L-5').record:fixtures[0].input)
     }
     watch([draft,kind,extended],()=>{result.value=null},{deep:true,flush:'sync'})
     function runManual(){
@@ -460,7 +713,7 @@ Vue.createApp({
         hit.caseIndex=cases.length
         cases.push({...hit.item,ref:'M-'+(cases.length-fixtures.length+1),score:null,
           time:new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),
-          cause:'Handeingabe',input:{...result.value.input},listing:hit.index,
+          cause:'Handeingabe',input:{...result.value.input},
           hint:'Gefunden über '+hit.evidence.join(' und ')+'. DE-Stand veraltet. Gesamtprüfung unvollständig.'})
       }
       go(3,cases[hit.caseIndex])
@@ -474,11 +727,21 @@ Vue.createApp({
     const comparison=computed(()=>current.value.kind==='Person'
       ? {name:'Name',birth:'Geburtsdatum',city:'Ort',country:'Land'}
       : {...fields,name:current.value.kind==='Organization'?'Name':'Firmenname'})
-    const listingId=computed(()=>(current.value.listing??selected.value)+1)
+    const explorer=useExplorer()
+    function explore(id='',key=''){
+      go(1)
+      explorer.showSource(id)
+      const row=latestRows.find(r=>r.key===key && r.source===id)
+      if(row) explorer.showRow(row)
+    }
+    function exploreCase(){
+      const row=latestRows.find(r=>r.key===current.value.key && sourceOf(r).name===current.value.source)
+      if(row) explore(row.source,row.key)
+      else explore('DE')
+    }
     const state=(c        )=>status(c,reviews.value)
     const open=computed(()=>cases.filter(c=>['Offen','Identität offen','Eskalieren'].includes(state(c))))
     const shown=computed(()=>cases.filter(c=>{
-      if((page.value===0 || page.value===1) && c.listing!==undefined) return false
       const content=[c.ref,c.source,c.scope,...Object.values(c.input),...Object.values(c.record)]
       return content.join(' ').toLowerCase().includes(query.value.toLowerCase().trim()) &&
         (filter.value==='Alle'||(filter.value==='Offen' ? open.value.includes(c):c.stale))
@@ -495,10 +758,11 @@ Vue.createApp({
       ran.value=false
     }
     function go(p       ,c        =current.value,t=0){
+      if(p===1 || p===3) explorer.resetExplorer()
       page.value=p
       query.value=''
       filter.value='Alle'
-      select(p===2 && c.listing!==undefined?cases[0]:c)
+      select(p===2 && c.score===null?cases[0]:c)
       tab.value=t
       window.scrollTo(0,0)
     }
@@ -521,7 +785,8 @@ Vue.createApp({
       limit.value=75
       go(3,cases[0])
     }
-    return {kind,kinds,draft,result,extended,clearInput,sample,runManual,handoff,fixtures,comparison,listingId,
+    return {kind,kinds,draft,result,extended,clearInput,sample,runManual,handoff,fixtures,comparison,
+      ...explorer,inventory,sourceOf,display,keys,details,delta,explore,exploreCase,
       cases,pages,icons,tabs,reasons,compare,page,selected,tab,query,filter,choice,
       reason,limit,ran,current,state,open,shown,log,select,go,review,reset}
   }

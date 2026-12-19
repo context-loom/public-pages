@@ -97,6 +97,8 @@ keine LEGO- oder Batman-Markengrafiken oder Fremdmodelle.
 
 [Interaktive Demo öffnen](https://context-loom.github.io/public-pages/compliance-screening/)
 
-Führende Quelle ist `context-loom/compliance-screening`, Revision `49d7f335cf43dc784343da15d104f2fdd750032e`. In `gui/` mit Node 24.24.0 `node build.mjs` ausführen und ausschließlich `dist/index.html` nach `compliance-screening/index.html` übernehmen. Die Datei enthält Vue 3.5.47 mit MIT-Lizenz.
+Führende Quelle ist `context-loom/compliance-screening`, Revision `efaaccd66a75f9843e0ff3c8c73d2afbe15040fa`. In `gui/` mit Node 24.24.0 `node build.mjs` ausführen und ausschließlich `dist/index.html` nach `compliance-screening/index.html` übernehmen. Die Datei enthält Vue 3.5.47 mit MIT-Lizenz.
 
 Nur fiktive Daten eingeben. Die Einzelprüfung vergleicht Eingaben lokal mit Testeinträgen. „Marta Velorin“ liefert zwei Kandidaten, „Mara Quenel“ einen Alias. Bei veraltetem DE-Stand bleibt die Gesamtprüfung unvollständig. „Demo zurücksetzen“ löscht auch übernommene Eingaben. Die Demo arbeitet lokal im Browser und führt keine Sanktionslistenprüfung durch. Nach dem Deployment im Clearing die unterschiedlichen Registernummern vergleichen, eine Testbewertung begründen und den Verlauf öffnen. Beim Fall mit veraltetem Quellenstand muss die Bewertung gesperrt bleiben.
+
+Der Listen-Explorer zeigt sechs Quellen mit fiktiven Listungen unabhängig von den Prüffällen. Die Rechtsverweise und JSON-Daten sind erfunden. Zum Test im Versionsvergleich nach „York“ suchen und die Änderung zu Leeds öffnen. Der DE-Stand bleibt als veraltet markiert und ist von der Einzelprüfung ausgeschlossen.
